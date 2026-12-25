@@ -791,7 +791,7 @@ const N = 30;              // 1回の問題数（さんすうと同じ30問）
 // 種類は選ばせず、いつも かんじ・じょし・かぞえかた をまぜて出す。
 // 種類ごとに選ぶしくみ（cat）は、あとで戻せるように残しておく
 let cat = "all";
-let list = [];             // 今回の10問（ITEMS の要素）
+let list = [];             // 今回の30問（ITEMS の要素）
 let idx = 0, correct = 0, wrongs = [];
 let autoTimer = null;      // 正解後に自動で次へ進むためのタイマー
 
@@ -849,7 +849,7 @@ function record(d, ok) {
 const $ = id => document.getElementById(id);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// ---- 10問を選ぶ ----
+// ---- 30問を選ぶ ----
 //  ア．出す日が来たもの（古い順）→ イ．一度も出していないもの（ばらばら）→ ウ．出す日が近いもの
 function pick() {
   // 「まぜる」のときは全部の種類から選ぶ（問題の数が多い かんじ が多めに出る）
@@ -940,7 +940,9 @@ function next() {
   stopClock();
   $("kTime").textContent = `かかった じかん ${fmt(Date.now() - startTime)}`;
   $("kScore").innerHTML = `${correct}<small> / ${N}もん</small>`;
-  $("kPraise").textContent = correct === N ? "ぜんぶ せいかい！ すごい！" : correct >= 7 ? "よく できました！" : "もういちど やってみよう！";
+  // ほめ言葉：全問正解／7割以上（30問なら21問以上）／それより少ない、の3段階。
+  // 問題数（N）を変えても基準がずれないよう、問題数に対する割合で決める
+  $("kPraise").textContent = correct === N ? "ぜんぶ せいかい！ すごい！" : correct >= N * 0.7 ? "よく できました！" : "もういちど やってみよう！";
   // まちがえた字を文と読みつきで見せる
   const rv = $("kReview");
   if (wrongs.length) {
