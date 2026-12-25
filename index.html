@@ -16,17 +16,22 @@
 <title>けいさんカード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<!-- Zen Maru Gothic：画面全体の文字。Klee One：こくごの問題文（教科書の字に近い形で漢字を見せるため） -->
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* 設計方針：
    - 1年生がひとりで使えるよう、文字はひらがな中心・大きく、ボタンは指で押しやすい大きさにする
    - iPhoneの画面の切れ込み（ノッチ）に重ならないよう、safe-area の余白をとる
-   - 連打で画面が拡大されないよう touch-action: manipulation にする */
+   - 連打で画面が拡大されないよう touch-action: manipulation にする
+   - さんすう（けいさんカード）と こくご を1つのページにまとめた。
+     はじめの画面で どちらかを選び、その先はそれぞれ別のアプリのときと同じ動きをする */
 :root{
   --bg:#fff8ec; --ink:#3a2e2a; --sub:#8a7a70;
   --add:#ff8a5c; --add-d:#e5683a;
+  --mix:#9b6ad6;
   --sub-c:#4fa3e0; --sub-d:#2f82bf;
   --ok:#3cb878; --ng:#e5484d; --card:#ffffff;
+  --kk:#e86a50;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
@@ -40,28 +45,31 @@ h1{font-size:34px;margin:24px 0 6px;font-weight:900;letter-spacing:.05em}
 button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900}
 .big{width:100%;font-size:32px;padding:26px 0;border-radius:24px;margin:10px 0;box-shadow:0 6px 0 rgba(0,0,0,.18)}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
-.add{background:var(--add)} .subb{background:var(--sub-c)}
+.add{background:var(--add)} .subb{background:var(--sub-c)} .mixb{background:var(--mix)}
+.okb{background:var(--ok)} .kkb{background:var(--kk)}
 .plain{background:#fff;color:var(--ink);border:3px solid #e8dccf;font-size:20px;padding:14px 0;border-radius:18px;width:100%;margin-top:22px}
 .small-note{color:var(--sub);font-size:13px;margin-top:18px;text-align:center;line-height:1.6}
+/* 各画面の左上の「もどる」 */
+.back{align-self:flex-start;background:none;color:var(--sub);font-size:16px;padding:8px 4px}
 
 /* 問題画面 */
 .topbar{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:18px;color:var(--sub);font-weight:700}
 .quit{background:none;color:var(--sub);font-size:16px;padding:8px 4px}
 .progress{width:100%;height:12px;background:#efe3d4;border-radius:6px;margin:10px 0 20px;overflow:hidden}
 .progress i{display:block;height:100%;width:0;background:var(--ok);border-radius:6px;transition:width .3s}
-/* 上の余白は🔊ボタン（高さ48px）の分をとり、問題の文字（特に右端の「？」）と重ならないようにする */
-.card{width:100%;background:var(--card);border-radius:28px;padding:62px 10px 30px;text-align:center;
+/* 読み上げをなくしたので🔊ボタンの分の余白はとらず、上下を同じ余白にする */
+.card{width:100%;background:var(--card);border-radius:28px;padding:30px 10px 30px;text-align:center;
   box-shadow:0 8px 0 #efe3d4;position:relative}
 /* 問題の文字：どの問題も必ず1行にする（行数が変わってカードの高さやボタンの位置が動かないように）。
    大きさは、いちばん長い「19−9＝？」（約5.3文字分の幅）が画面幅に収まるよう、画面幅の14.5%を上限72pxでそろえる。
    幅390pxのiPhoneで約57px。 */
 .q{font-size:min(72px,14.5vw);font-weight:900;letter-spacing:.04em;line-height:1.1;white-space:nowrap}
 .q .op{margin:0 .12em}
-.speak{position:absolute;right:12px;top:10px;background:#f3ebe1;color:var(--ink);width:48px;height:48px;border-radius:50%;font-size:24px}
 .msg{height:44px;font-size:28px;font-weight:900;margin:14px 0 4px;text-align:center}
 .msg.ok{color:var(--ok)} .msg.ng{color:var(--ng)}
 .choices{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
 .choice{font-size:52px;padding:26px 0;border-radius:24px;background:var(--add);box-shadow:0 6px 0 var(--add-d)}
+/* 答えのボタンの色は「その問題」の種類に合わせる（まぜるのとき、記号を見落としても色で気づけるように） */
 .mode-sub .choice{background:var(--sub-c);box-shadow:0 6px 0 var(--sub-d)}
 .choice:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .choice.right{background:var(--ok)!important;box-shadow:0 6px 0 #2a9460!important}
@@ -76,7 +84,8 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .hanamaru path{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1s ease forwards}
 .hanamaru path+path{animation-delay:.5s}
 @keyframes draw{to{stroke-dashoffset:0}}
-.praise{font-size:28px;font-weight:900;margin:4px 0 14px}
+/* ほめ言葉の中の改行（\n）をそのまま改行として表示する */
+.praise{font-size:28px;font-weight:900;margin:4px 0 14px;white-space:pre-line;text-align:center;line-height:1.4}
 .stats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stat{background:#fff;border-radius:20px;padding:14px;text-align:center;box-shadow:0 5px 0 #efe3d4}
 .stat b{display:block;font-size:34px;font-weight:900}
@@ -86,6 +95,9 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .wlist ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
 .wlist li{background:#fff1ee;color:#a33;border-radius:12px;padding:6px 12px;font-size:20px;font-weight:700}
 .wlist .none{color:var(--ok);font-weight:700}
+/* その日に最後までやった回数（さんすうのみ）。時間・まちがいの下に横長で出す */
+.today{width:100%;background:#fff;border-radius:20px;padding:12px;margin-top:12px;text-align:center;box-shadow:0 5px 0 #efe3d4;font-size:22px;font-weight:900}
+.today b{font-size:34px;color:var(--add-d);margin:0 .1em}
 
 /* きろく画面 */
 .rec{width:100%;background:#fff;border-radius:18px;padding:12px 16px;margin:6px 0;box-shadow:0 4px 0 #efe3d4;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -94,7 +106,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .rec .r{text-align:right;font-size:15px;line-height:1.4}
 .rec .w{color:#a33;font-size:13px;margin-top:2px}
 .tag{display:inline-block;color:#fff;border-radius:8px;padding:1px 8px;font-size:13px;margin-right:6px}
-.tag.a{background:var(--add)} .tag.s{background:var(--sub-c)}
+.tag.a{background:var(--add)} .tag.s{background:var(--sub-c)} .tag.m{background:var(--mix)}
 .empty{color:var(--sub);margin:30px 0}
 .danger{background:none;color:var(--ng);font-size:15px;margin-top:16px;padding:8px}
 
@@ -105,21 +117,59 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 /* 文中の改行（\n）をそのまま改行として表示する */
 .dlg p{font-size:17px;margin:0 0 16px;white-space:pre-line}
 .dlg button{padding:12px 18px;border-radius:12px;font-size:16px;margin:0 6px}
+
+/* ---------- こくご の画面（クラス名は k で始め、さんすうと混ざらないようにする） ---------- */
+/* 何を答えるかの説明（問題の種類によって変わる） */
+.kask{color:var(--sub);font-size:18px;font-weight:700;margin-bottom:8px;text-align:center}
+/* 問題文：ことばの切れ目（空白）でだけ折り返す。文字の大きさは画面幅に合わせ、ふつうの長さの文は1行に収める */
+.kcard{width:100%;background:var(--card);border-radius:28px;padding:22px 8px;text-align:center;box-shadow:0 8px 0 #efe3d4}
+.kq{font-family:"Klee One","Zen Maru Gothic",sans-serif;font-size:min(38px,8vw);word-break:keep-all;line-height:1.9}
+.kq .t{color:var(--kk);font-weight:600;font-size:1.25em}
+.kq .box{display:inline-block;width:1.1em;height:1.1em;border:3px solid var(--kk);border-radius:6px;vertical-align:-0.12em;margin:0 2px}
+.kmsg{height:44px;font-size:28px;font-weight:900;margin:14px 0 4px;text-align:center}
+.kmsg.ok{color:var(--ok)} .kmsg.ng{color:var(--ng)}
+/* 答えはことばなので、縦に1つずつ並べる */
+.kchoices{width:100%}
+.kchoices button{display:block;width:100%;margin-bottom:12px;font-size:32px;padding:16px 0;border-radius:20px;
+  background:#fff;color:var(--ink);border:3px solid #e8dccf;box-shadow:0 5px 0 #efe3d4;font-family:"Klee One","Zen Maru Gothic",sans-serif;font-weight:600}
+.kchoices button:active{transform:translateY(3px);box-shadow:0 2px 0 #efe3d4}
+.kchoices button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.kchoices button.ng{background:var(--ng);border-color:var(--ng);color:#fff}
+.kscore{font-size:72px;font-weight:900;text-align:center;margin:16px 0 0;color:var(--kk)}
+.kscore small{font-size:28px;color:var(--ink)}
+.ktime{text-align:center;font-size:22px;color:var(--sub);margin:-4px 0 16px}
+.kreview{width:100%;background:#fff;border-radius:20px;padding:14px 18px;margin-bottom:10px;box-shadow:0 5px 0 #efe3d4}
+.kreview h2{font-size:18px;margin:0 0 8px;color:var(--sub)}
+.kreview div{font-size:24px;padding:4px 0;border-bottom:1px dashed #e8dccf;font-family:"Klee One","Zen Maru Gothic",sans-serif}
+.kreview div:last-child{border-bottom:none}
+.hide{display:none !important}
 </style>
 </head>
 <body>
 
-<!-- はじめの画面 -->
-<section id="home" class="screen on">
+<!-- いちばん はじめの画面：さんすう か こくご を選ぶ -->
+<section id="top" class="screen on">
+  <h1>なにを する？</h1>
+  <p class="lead">1ねんせいの れんしゅう</p>
+  <button class="big add" onclick="show('home')">さんすう</button>
+  <!-- こくごは種類を選ばず、かんじ・じょし・かぞえかたをまぜた30問をすぐ始める -->
+  <button class="big okb" id="kStart">こくご</button>
+  <button class="danger" id="kReset">こくごの きろくを けす</button>
+  <p class="small-note">おとが でます。iPhoneの おとを オンに してね。</p>
+</section>
+
+<!-- さんすう：はじめの画面 -->
+<section id="home" class="screen">
+  <button class="back" onclick="show('top')">← もどる</button>
   <h1>けいさんカード</h1>
   <p class="lead">30もん れんしゅう しよう！</p>
   <button class="big add" onclick="startGame('add')">たしざん</button>
   <button class="big subb" onclick="startGame('sub')">ひきざん</button>
+  <button class="big mixb" onclick="startGame('mix')">まぜる</button>
   <button class="plain" onclick="showRecords()">きろくを みる</button>
-  <p class="small-note">おとが でます。iPhoneの おとを オンに してね。</p>
 </section>
 
-<!-- 問題の画面 -->
+<!-- さんすう：問題の画面 -->
 <section id="play" class="screen">
   <div class="topbar">
     <button class="quit" onclick="askQuit()">✕ やめる</button>
@@ -128,14 +178,13 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   </div>
   <div class="progress"><i id="bar"></i></div>
   <div class="card" id="card">
-    <button class="speak" onclick="speakQuestion()" aria-label="もういちど よむ">🔊</button>
     <div class="q" id="qtext"></div>
   </div>
   <div class="msg" id="msg"></div>
   <div class="choices" id="choices"></div>
 </section>
 
-<!-- 結果の画面 -->
+<!-- さんすう：結果の画面 -->
 <section id="result" class="screen">
   <!-- 最後までやったら毎回同じ◎を出す（間違いの数で印を変えない） -->
   <svg class="hanamaru" viewBox="0 0 200 200" aria-hidden="true">
@@ -144,11 +193,12 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
       <path d="M100 52 a48 48 0 1 1 -0.1 0"/>
     </g>
   </svg>
-  <div class="praise" id="praise">さいごまで できたね！ すごい！</div>
+  <div class="praise" id="praise"></div>
   <div class="stats">
     <div class="stat"><b id="rTime">0:00</b><span>かかった じかん</span></div>
     <div class="stat"><b id="rMiss">0</b><span>まちがえた かず</span></div>
   </div>
+  <div class="today" id="rToday"></div>
   <div class="wlist">
     <h3>まちがえた もんだい</h3>
     <ul id="rList"></ul>
@@ -157,12 +207,36 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <button class="plain" onclick="goHome()">はじめに もどる</button>
 </section>
 
-<!-- きろくの画面 -->
+<!-- さんすう：きろくの画面 -->
 <section id="records" class="screen">
   <h1 style="font-size:28px">きろく</h1>
   <div id="recList" style="width:100%"></div>
   <button class="plain" onclick="goHome()">はじめに もどる</button>
   <button class="danger" onclick="askClear()">きろくを ぜんぶ けす</button>
+</section>
+
+<!-- こくご：問題の画面 -->
+<section id="kQuiz" class="screen">
+  <div class="topbar">
+    <button class="quit" id="kQuit">✕ やめる</button>
+    <span id="kCount">1 / 30</span>
+    <span id="kTimer">0びょう</span>
+  </div>
+  <div class="progress"><i id="kBar"></i></div>
+  <div class="kask" id="kAsk"></div>
+  <div class="kcard"><div class="kq" id="kQ"></div></div>
+  <div class="kmsg" id="kMsg"></div>
+  <div class="kchoices" id="kChoices"></div>
+</section>
+
+<!-- こくご：結果の画面 -->
+<section id="kResult" class="screen">
+  <div class="kscore" id="kScore"></div>
+  <div class="praise" id="kPraise"></div>
+  <div class="ktime" id="kTime"></div>
+  <div class="kreview hide" id="kReview"></div>
+  <button class="big kkb" id="kAgain">もう いっかい</button>
+  <button class="plain" id="kToHome">はじめに もどる</button>
 </section>
 
 <div class="dlg" id="dlg"><div>
@@ -173,20 +247,22 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 
 <script>
 /* =========================================================
-   けいさんカード
+   さんすう（けいさんカード）
    - たしざん：1〜9 ＋ 1〜9
    - ひきざん：1〜19 − 1〜9（答えは0以上。0も出す）
+   - まぜる：たしざん15問とひきざん15問を、ばらばらの順番で出す
    - 1回30問。同じ回では同じ問題を出さない
    - 3択。間違えたら同じ問題のまま、選択肢の組み合わせを作り直す
-   - 問題の読み上げと効果音あり
+   - 効果音あり（問題の読み上げは、なしにした）
    - 結果は端末（localStorage）に保存
+   こくご と1つのページにまとめたが、さんすうの動きは前のままにしてある。
    ========================================================= */
 
 const TOTAL = 30;              // 1回の問題数
 const STORE_KEY = 'keisan-card-records-v1';
 const MAX_RECORDS = 200;       // 記録が増えすぎないよう上限を決める
 
-let mode = 'add';              // 'add' または 'sub'
+let mode = 'add';              // 'add'、'sub'、'mix' のどれか
 let questions = [];            // [{a, b, ans}]
 let idx = 0;                   // 今の問題番号（0始まり）
 let misses = 0;                // 間違えた回数（同じ問題で2回間違えたら2と数える）
@@ -203,12 +279,26 @@ let startTime = 0, timerId = null;
 function allProblems(m){
   const list = [];
   if (m === 'add'){
-    for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) list.push({a, b, ans: a + b});
+    for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) list.push({a, b, op: 'add', ans: a + b});
   } else {
     for (let a = 1; a <= 19; a++) for (let b = 1; b <= 9; b++)
-      if (a >= b) list.push({a, b, ans: a - b});   // 答えがマイナスになる問題は除く
+      if (a >= b) list.push({a, b, op: 'sub', ans: a - b});   // 答えがマイナスになる問題は除く
   }
   return list;
+}
+
+// 1回分の問題を作る。
+// まぜるは、たしざんとひきざんを半分ずつ（15問ずつ）にしてから順番をばらばらにする。
+// 毎回ランダムに選ぶと片方に偏る回が出るので、数を固定して両方を同じだけ練習できるようにした。
+function makeQuestions(m){
+  if (m === 'mix'){
+    const half = TOTAL / 2;
+    return shuffle([
+      ...shuffle(allProblems('add')).slice(0, half),
+      ...shuffle(allProblems('sub')).slice(0, TOTAL - half),
+    ]);
+  }
+  return shuffle(allProblems(m)).slice(0, TOTAL);
 }
 
 function shuffle(arr){
@@ -246,21 +336,17 @@ function remakeChoices(ans, prev){
   return shuffle([...prev]);
 }
 
-/* ---------- 音（効果音と読み上げ） ---------- */
+/* ---------- 音（効果音） ---------- */
+/* 効果音は こくご でも共通で使う */
 
 // iPhoneでは、ボタンを押したときに一度音を鳴らす準備をしないと音が出ない。
-// そのため「たしざん」「ひきざん」ボタンを押したときに準備する。
+// そのため「たしざん」「ひきざん」（こくごでは「こくご」）のボタンを押したときに準備する。
 let actx = null;
 function unlockAudio(){
   try{
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
   }catch(e){ actx = null; }
-  try{
-    // 読み上げも、最初に空の読み上げをしておくと以後動くようになる
-    const u = new SpeechSynthesisUtterance('');
-    speechSynthesis.speak(u);
-  }catch(e){}
 }
 
 // 短い音を鳴らす。freqs の音を順に鳴らす。
@@ -284,36 +370,7 @@ const soundOk = () => beep([784, 1047], 0.16, 'sine');       // ピンポン（�
 const soundNg = () => beep([220, 196], 0.22, 'square');      // ブブー（下がる音）
 const soundEnd = () => beep([523, 659, 784, 1047], 0.15, 'triangle');
 
-// 日本語の声があればそれを使う
-let jaVoice = null;
-function pickVoice(){
-  try{
-    const vs = speechSynthesis.getVoices();
-    jaVoice = vs.find(v => v.lang === 'ja-JP') || vs.find(v => v.lang && v.lang.startsWith('ja')) || null;
-  }catch(e){}
-}
-try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
-
-function say(text){
-  try{
-    speechSynthesis.cancel();   // 前の読み上げが残っていたら止める
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ja-JP';
-    if (jaVoice) u.voice = jaVoice;
-    u.rate = 0.9;               // 子供が聞き取りやすいよう少しゆっくり
-    speechSynthesis.speak(u);
-  }catch(e){}
-}
-
-// 「3たす4わ？」のように読む。数字は読み上げ側が「さん」「よん」と読む。
-// 「は」と書くと読み上げが「ハ」と発音するため、音どおりに「わ」と書く。
-function speakQuestion(){
-  const q = questions[idx];
-  if (!q) return;
-  say(`${q.a} ${mode === 'add' ? 'たす' : 'ひく'} ${q.b} わ？`);
-}
-
-/* ---------- 画面の切り替え ---------- */
+/* ---------- 画面の切り替え（こくご でも共通で使う） ---------- */
 
 function show(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
@@ -323,7 +380,6 @@ function show(id){
 
 function goHome(){
   stopTimer();
-  try{ speechSynthesis.cancel(); }catch(e){}
   show('home');
 }
 
@@ -332,9 +388,8 @@ function goHome(){
 function startGame(m){
   unlockAudio();
   mode = m;
-  questions = shuffle(allProblems(m)).slice(0, TOTAL);
+  questions = makeQuestions(m);
   idx = 0; misses = 0; wrongMap = new Map();
-  document.getElementById('play').classList.toggle('mode-sub', m === 'sub');
   show('play');
   startTime = Date.now();
   startTimer();
@@ -343,7 +398,8 @@ function startGame(m){
 
 function showQuestion(){
   const q = questions[idx];
-  const op = mode === 'add' ? '＋' : '−';
+  const op = q.op === 'add' ? '＋' : '−';
+  document.getElementById('play').classList.toggle('mode-sub', q.op === 'sub');
   document.getElementById('qtext').innerHTML =
     `${q.a}<span class="op">${op}</span>${q.b}<span class="op">＝</span>？`;
   document.getElementById('count').textContent = `${idx + 1} / ${TOTAL}`;
@@ -352,7 +408,6 @@ function showQuestion(){
   curChoices = makeChoices(q.ans);
   renderChoices();
   locked = false;
-  speakQuestion();
 }
 
 function renderChoices(){
@@ -393,7 +448,7 @@ function answer(v, btn){
   } else {
     // 不正解：同じ問題のまま、選択肢の組み合わせを作り直してやり直す
     misses++;
-    const key = `${q.a}${mode === 'add' ? '＋' : '−'}${q.b}`;
+    const key = `${q.a}${q.op === 'add' ? '＋' : '−'}${q.b}`;
     wrongMap.set(key, (wrongMap.get(key) || 0) + 1);
     btn.classList.add('wrong');
     document.getElementById('card').classList.remove('shake');
@@ -405,7 +460,6 @@ function answer(v, btn){
       curChoices = remakeChoices(q.ans, curChoices);
       renderChoices();
       locked = false;
-      speakQuestion();
     }, 900);
   }
 }
@@ -434,7 +488,7 @@ function finish(){
   document.getElementById('bar').style.width = '100%';
 
   // 最後までやりきったこと自体をほめるため、間違いの数に関係なく同じ言葉にする
-  const praise = 'さいごまで できたね！ すごい！';
+  const praise = 'さいごまで できたね！\nすごい！';
   document.getElementById('praise').textContent = praise;
   document.getElementById('rTime').textContent = fmt(sec);
   document.getElementById('rMiss').textContent = misses;
@@ -453,17 +507,27 @@ function finish(){
 
   // 「もう いっかい」は同じ種類（たしざん／ひきざん）でやり直す
   const again = document.getElementById('againBtn');
-  again.className = 'big ' + (mode === 'add' ? 'add' : 'subb');
+  again.className = 'big ' + ({add: 'add', sub: 'subb', mix: 'mixb'}[mode]);
   again.onclick = () => startGame(mode);
 
   saveRecord({ t: Date.now(), mode, sec, misses, wrong: [...wrongMap.keys()] });
+
+  // その日に最後までやった回数を出す（たしざん・ひきざん・まぜるの合計。今終わった回も含む）。
+  // 保存してある記録から数えるので、途中でやめた回（記録に残らない）は数えない。
+  // 日付は端末の時計で、夜0時に切り替わる。
+  // 記録が保存できない環境では0になるので、少なくとも今回の1回は出す。
+  const now = new Date();
+  const todayCount = loadRecords().filter(r => {
+    const d = new Date(r.t);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  }).length;
+  document.getElementById('rToday').innerHTML = `きょう<b>${Math.max(todayCount, 1)}</b>かいめ`;
 
   // 結果画面に切り替えると、はなまるの線を描く演出が最初から始まる
   show('result');
   const svg = document.querySelector('.hanamaru');
   svg.replaceWith(svg.cloneNode(true));
   soundEnd();
-  setTimeout(() => say(praise.replace(/！/g, '。')), 500);
 }
 
 /* ---------- 記録（端末の中だけに保存） ---------- */
@@ -496,7 +560,7 @@ function showRecords(){
       el.innerHTML = `
         <div>
           <div class="d">${ds}</div>
-          <div class="m"><span class="tag ${r.mode === 'add' ? 'a' : 's'}">${r.mode === 'add' ? 'たしざん' : 'ひきざん'}</span></div>
+          <div class="m"><span class="tag ${{add: 'a', sub: 's', mix: 'm'}[r.mode]}">${{add: 'たしざん', sub: 'ひきざん', mix: 'まぜる'}[r.mode]}</span></div>
           ${r.wrong && r.wrong.length ? `<div class="w">${r.wrong.join('　')}</div>` : ''}
         </div>
         <div class="r">${fmt(r.sec)}<br>まちがい ${r.misses}</div>`;
@@ -506,7 +570,7 @@ function showRecords(){
   show('records');
 }
 
-/* ---------- 確認ダイアログ ---------- */
+/* ---------- 確認ダイアログ（こくご でも共通で使う） ---------- */
 
 let dlgCb = null;
 function openDlg(text, cb){
@@ -526,6 +590,376 @@ function askClear(){
     showRecords();
   });
 }
+
+/* =========================================================
+   こくご（かんじ・じょし・かぞえかた）
+   さんすうの部分と名前がぶつからないよう、全体を関数で包む。
+   画面の id は k で始める（kQuiz、kResult など）。
+   ========================================================= */
+(() => {
+/*
+  かんじ よみかた（小学1年生・80字の読み方クイズ）
+
+  データの形：[漢字, 前の文, 後ろの文, 読み, まちがいの読み1, まちがいの読み2]
+    例 ["山", "", "にのぼる", "やま", "さん", "かわ"] → 「山にのぼる」の「山」= やま
+  ・文は出題する字だけ漢字にし、ほかはひらがなにする（1年生が読めるように）
+  ・読み方が複数ある字は、文の中で読みが1つに決まるようにしてある
+  ・まちがいの読みには、同じ字の別の読み（音読みなど）を多めに入れて、
+    「この文ではどの読みか」を考える練習になるようにした
+*/
+const DATA = [
+  ["一","りんごが","つある","ひと","いち","ふた"],
+  ["右","","てをあげる","みぎ","ひだり","う"],
+  ["雨","","がふる","あめ","ゆき","う"],
+  ["円","ひゃく","です","えん","まる","いん"],
+  ["王","","さまのおしろ","おう","おお","きみ"],
+  ["音","おおきな","がする","おと","おん","こえ"],
+  ["下","つくえの","にある","した","うえ","か"],
+  ["火","","をつける","ひ","か","みず"],
+  ["花","","がさく","はな","か","くさ"],
+  ["貝","うみで","をひろう","かい","いし","ばい"],
+  ["学","","こうへいく","がっ","がく","まな"],
+  ["気","げん","なこ","き","け","いき"],
+  ["九","","じにねる","く","きゅう","ここの"],
+  ["休","がっこうを","む","やす","きゅう","と"],
+  ["玉","","いれをする","たま","ぎょく","おう"],
+  ["金","お","をはらう","かね","きん","こん"],
+  ["空","あおい","","そら","くう","から"],
+  ["月","お","さま","つき","げつ","がつ"],
+  ["犬","","がほえる","いぬ","けん","ねこ"],
+  ["見","えほんを","る","み","けん","め"],
+  ["五","","にんでいく","ご","いつ","ろく"],
+  ["口","","をあける","くち","こう","め"],
+  ["校","","ていであそぶ","こう","きょう","がく"],
+  ["左","","てをあげる","ひだり","みぎ","さ"],
+  ["三","","かくけい","さん","みっ","み"],
+  ["山","","にのぼる","やま","さん","かわ"],
+  ["子","おとこの","","こ","し","ね"],
+  ["四","えんぴつが","ほん","よん","し","よっ"],
+  ["糸","","でぬう","いと","し","ひも"],
+  ["字","","をかく","じ","あざ","もじ"],
+  ["耳","","をすます","みみ","じ","め"],
+  ["七","","つのいろ","なな","しち","ひち"],
+  ["車","","にのる","くるま","しゃ","じてん"],
+  ["手","","をあらう","て","しゅ","あし"],
+  ["十","","えんだま","じゅう","とお","じっ"],
+  ["出","そとに","る","で","だ","しゅつ"],
+  ["女","","のこ","おんな","じょ","め"],
+  ["小","","さないぬ","ちい","しょう","こ"],
+  ["上","やねの","","うえ","じょう","した"],
+  ["森","","のなか","もり","しん","はやし"],
+  ["人","おとなの","","ひと","じん","にん"],
+  ["水","","をのむ","みず","すい","ひ"],
+  ["正","","しいこたえ","ただ","せい","しょう"],
+  ["生","あかちゃんが","まれる","う","い","せい"],
+  ["青","","いそら","あお","せい","あか"],
+  ["夕","","がた","ゆう","よる","せき"],
+  ["石","","をなげる","いし","せき","かい"],
+  ["赤","","いりんご","あか","せき","あお"],
+  ["千","","えんさつ","せん","ち","まん"],
+  ["川","","であそぶ","かわ","せん","やま"],
+  ["先","","せい","せん","さき","まえ"],
+  ["早","あさ","くおきる","はや","そう","おそ"],
+  ["草","","をとる","くさ","そう","はな"],
+  ["足","","がはやい","あし","そく","て"],
+  ["村","","のおまつり","むら","そん","まち"],
+  ["大","","きないえ","おお","だい","たい"],
+  ["男","","のこ","おとこ","だん","おんな"],
+  ["竹","","うまにのる","たけ","ちく","き"],
+  ["中","はこの","","なか","ちゅう","そと"],
+  ["虫","","をつかまえる","むし","ちゅう","ちょう"],
+  ["町","","をあるく","まち","ちょう","むら"],
+  ["天","","きがいい","てん","あま","そら"],
+  ["田","","んぼ","た","でん","はた"],
+  ["土","","をほる","つち","ど","と"],
+  ["二","みかんが","つある","ふた","に","ふつ"],
+  ["日","","がのぼる","ひ","にち","か"],
+  ["入","おふろに","る","はい","い","にゅう"],
+  ["年","お","だま","とし","ねん","つき"],
+  ["白","","いくも","しろ","はく","くろ"],
+  ["八","あめが","つある","やっ","はち","よっ"],
+  ["百","","てんをとる","ひゃく","もも","せん"],
+  ["文","さく","","ぶん","もん","ふみ"],
+  ["木","","にのぼる","き","もく","ぼく"],
+  ["本","","をよむ","ほん","もと","き"],
+  ["名","","まえをかく","な","めい","みょう"],
+  ["目","","をとじる","め","もく","みみ"],
+  ["林","","のなか","はやし","りん","もり"],
+  ["立","","ちあがる","た","りつ","たつ"],
+  ["力","","もち","ちから","りょく","りき"],
+  ["六","","ねんせい","ろく","む","むっ"],
+];
+
+/*
+  ---- 助詞（は・を・へ の書き方） ----
+  データの形：[前の文, 後ろの文, 正解, まちがい1, まちがい2]　□に入る字を選ぶ
+  ・まちがいは「同じ音の字（は↔わ、を↔お、へ↔え）」と「入れると文がおかしくなる字」にする
+    （「これが ねこです」のように、入れても正しい文になる字はまちがいに使わない）
+  ・助詞の問題だけにする（「おかあさん」の「お」のような、ことばの中の字は入れない）
+  ・「こんにちは」「こんばんは」も入れない（いまは一つのあいさつのことばで、助詞と言えるか見方が分かれるため）
+*/
+const JOSHI = [
+  ["わたし", " 1ねんせい", "は", "わ", "を"],
+  ["ぼく", " げんきです", "は", "わ", "へ"],
+  ["きょう", " はれです", "は", "わ", "を"],
+  ["ねこ", " かわいい", "は", "わ", "を"],
+  ["そら", " あおい", "は", "わ", "へ"],
+  ["いもうと", " 3さいです", "は", "わ", "を"],
+  ["ほん", " よむ", "を", "お", "え"],
+  ["みず", " のむ", "を", "お", "え"],
+  ["てがみ", " かく", "を", "お", "え"],
+  ["ごはん", " たべる", "を", "お", "え"],
+  ["て", " あらう", "を", "お", "え"],
+  ["ぼうし", " かぶる", "を", "お", "え"],
+  ["はな", " みる", "を", "お", "え"],
+  ["がっこう", " いく", "へ", "え", "お"],
+  ["こうえん", " いく", "へ", "え", "お"],
+  ["いえ", " かえる", "へ", "え", "お"],
+  ["うみ", " でかける", "へ", "え", "お"],
+  ["えき", " むかう", "へ", "え", "お"],
+];
+
+/*
+  ---- 数え方 ----
+  A：数え方のことばを選ぶ　[前の文（数字まで）, 後ろの文, 正解, まちがい1, まちがい2]
+    ・数字は、読み方が変わらない数（ぽん・ぴき などにならない数）にしてある
+    ・まちがいには、入れても使われることがある数え方は入れない
+      （例：とりを「ひき」、ぞうを「ひき」、りんごを「つ」と数えることもあるので、まちがいにしない）
+  B：読み方の変化を選ぶ　[前の文, 数字, 後ろの文, 正解, まちがい1, まちがい2]
+    ・人によって読み方がゆれるもの（8ぽん／8ほん、10ぽん／じっぽん、3わ／3ば など）は入れない
+*/
+const KAZOE_A = [
+  ["えんぴつが 2", " ある", "ほん", "まい", "だい"],
+  ["かさが 5", " ある", "ほん", "まい", "さつ"],
+  ["にんじんが 2", " ある", "ほん", "まい", "わ"],
+  ["かみが 3", " ある", "まい", "ほん", "だい"],
+  ["おさらが 5", " ある", "まい", "ほん", "にん"],
+  ["きっぷが 2", " ある", "まい", "さつ", "だい"],
+  ["ねこが 2", " いる", "ひき", "まい", "だい"],
+  ["さかなが 5", " いる", "ひき", "さつ", "だい"],
+  ["ありが 7", " いる", "ひき", "まい", "ほん"],
+  ["りんごが 2", " ある", "こ", "まい", "にん"],
+  ["たまごが 5", " ある", "こ", "まい", "だい"],
+  ["くるまが 3", " ある", "だい", "ひき", "まい"],
+  ["じてんしゃが 2", " ある", "だい", "ほん", "わ"],
+  ["ほんが 3", " ある", "さつ", "まい", "ひき"],
+  ["えほんが 2", " ある", "さつ", "ほん", "こ"],
+  ["とりが 2", " いる", "わ", "まい", "だい"],
+  ["すずめが 5", " いる", "わ", "さつ", "ほん"],
+  ["ぞうが 2", " いる", "とう", "まい", "わ"],
+  ["うしが 3", " いる", "とう", "さつ", "こ"],
+  ["こどもが 3", " いる", "にん", "ひき", "だい"],
+  ["ともだちが 5", " いる", "にん", "ひき", "まい"],
+];
+const KAZOE_B = [
+  ["えんぴつが ", "1", " ある", "いっぽん", "いちほん", "いっほん"],
+  ["えんぴつが ", "3", " ある", "さんぼん", "さんほん", "さんぽん"],
+  ["えんぴつが ", "6", " ある", "ろっぽん", "ろくほん", "ろっほん"],
+  ["ねこが ", "1", " いる", "いっぴき", "いちひき", "いっひき"],
+  ["ねこが ", "3", " いる", "さんびき", "さんひき", "さんぴき"],
+  ["さかなが ", "6", " いる", "ろっぴき", "ろくひき", "ろっびき"],
+  ["りんごが ", "1", " ある", "いっこ", "いちこ", "ひとこ"],
+  ["ほんが ", "1", " ある", "いっさつ", "いちさつ", "ひとさつ"],
+  ["こどもが ", "1", " いる", "ひとり", "いちにん", "いちり"],
+  ["こどもが ", "2", " いる", "ふたり", "ににん", "ふたにん"],
+  ["こどもが ", "4", " いる", "よにん", "よんにん", "しにん"],
+  ["みかんが ", "3", " ある", "みっつ", "さんつ", "みつ"],
+  ["みかんが ", "4", " ある", "よっつ", "よんつ", "しつ"],
+];
+
+/*
+  ---- すべての問題を同じ形にそろえる ----
+    cat ：k＝かんじ、j＝じょし、z＝かぞえかた
+    key ：記録に使う名前（かんじは漢字1字のまま。前の版の記録を引きつぐため）
+    pre／mid／post：画面に出す文。mid は色つきで出す部分。box が true なら mid のあとに□を出す
+    ans／w：正解と、まちがい2つ
+    ask ：何を答えるかの説明
+    full：結果の画面で見せる、答えの入った文
+*/
+const ITEMS = [
+  ...DATA.map(d => ({ cat: "k", key: d[0], pre: d[1], mid: d[0], box: false, post: d[2], ans: d[3], w: [d[4], d[5]],
+    ask: "いろの ついた じの よみかたは？", full: `${d[1]}${d[0]}${d[2]}（${d[3]}）` })),
+  ...JOSHI.map(d => ({ cat: "j", key: "j:" + d[0] + "□" + d[1], pre: d[0], mid: "", box: true, post: d[1], ans: d[2], w: [d[3], d[4]],
+    ask: "□に はいる じは？", full: `${d[0]}${d[2]}${d[1]}` })),
+  ...KAZOE_A.map(d => ({ cat: "z", key: "z:" + d[0] + "□" + d[1], pre: d[0], mid: "", box: true, post: d[1], ans: d[2], w: [d[3], d[4]],
+    ask: "□に はいる かぞえかたは？", full: `${d[0]}${d[2]}${d[1]}` })),
+  ...KAZOE_B.map(d => ({ cat: "z", key: "z:" + d[0] + d[1] + "□" + d[2], pre: d[0], mid: d[1], box: true, post: d[2], ans: d[3], w: [d[4], d[5]],
+    ask: `「${d[1]}□」の よみかたは？`, full: `${d[0]}${d[3]}${d[2]}` })),
+];
+
+const N = 30;              // 1回の問題数（さんすうと同じ30問）
+// 種類は選ばせず、いつも かんじ・じょし・かぞえかた をまぜて出す。
+// 種類ごとに選ぶしくみ（cat）は、あとで戻せるように残しておく
+let cat = "all";
+let list = [];             // 今回の10問（ITEMS の要素）
+let idx = 0, correct = 0, wrongs = [];
+let autoTimer = null;      // 正解後に自動で次へ進むためのタイマー
+
+// かかった時間：始めた時刻から計算する（1秒ごとの足し算だと、画面を閉じた間などにずれるため）
+let startTime = 0, clock = null;
+// 1年生が読めるよう「2ふん15びょう」の形にする
+function fmt(ms) {
+  const t = Math.floor(ms / 1000), m = Math.floor(t / 60), sec = t % 60;
+  return m ? `${m}ふん${sec}びょう` : `${sec}びょう`;
+}
+function stopClock() { clearInterval(clock); clock = null; }
+
+/*
+  ---- 記録（間をあけた復習のため） ----
+  問題ごとに記録する。キーは ITEMS の key（かんじは漢字1字）。
+    lv  ：正解が何回続いたか（0から）。まちがえたら -1 にする
+    due ：次に出す日（日の通し番号。下の today() と同じ数え方）
+  正解すると、次に出すまでの間を 1日 → 3日 → 7日 → 14日 → 30日 とのばす。
+  まちがえたら翌日に出す（間を1日にもどす）。
+  保存先はその端末の中（localStorage）。使えない環境では、開いている間だけ覚えておく。
+
+  以前の版は読みと書きを「山|read」「山|write」の形で記録していた。
+  読みの記録は引きつぎ、書きの記録は捨てる。
+*/
+const STEPS = [1, 3, 7, 14, 30];
+const KEY = "kanji1-record-v2";
+const OLD_KEY = "kanji1-record-v1";
+let rec = {};
+try {
+  rec = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (!rec) {
+    rec = {};
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) || "{}");
+    for (const [k, v] of Object.entries(old)) if (k.endsWith("|read")) rec[k.split("|")[0]] = v;
+    localStorage.setItem(KEY, JSON.stringify(rec));
+    localStorage.removeItem(OLD_KEY);
+  }
+} catch (e) { rec = {}; }
+function saveRec() { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} }
+// 端末の時計で「今日」を日の通し番号にする（日本時間の0時で日が変わるように、時差を足す）
+function today() { const n = new Date(); return Math.floor((n.getTime() - n.getTimezoneOffset() * 60000) / 86400000); }
+function record(d, ok) {
+  const r = rec[d.key];
+  if (ok) {
+    const lv = r ? Math.min(r.lv + 1, STEPS.length - 1) : 0;
+    rec[d.key] = { lv, due: today() + STEPS[Math.max(lv, 0)] };
+  } else {
+    rec[d.key] = { lv: -1, due: today() + 1 };
+  }
+  saveRec();
+}
+
+/* 効果音は、さんすう（けいさんカード）の unlockAudio・soundOk・soundNg・soundEnd を共通で使う */
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---- 10問を選ぶ ----
+//  ア．出す日が来たもの（古い順）→ イ．一度も出していないもの（ばらばら）→ ウ．出す日が近いもの
+function pick() {
+  // 「まぜる」のときは全部の種類から選ぶ（問題の数が多い かんじ が多めに出る）
+  const cand = shuffle(ITEMS.filter(q => cat === "all" || q.cat === cat)), t = today();
+  const r = q => rec[q.key];
+  const dueA = cand.filter(q => r(q) && r(q).due <= t).sort((a, b) => r(a).due - r(b).due);
+  const newB = cand.filter(q => !r(q));
+  const laterC = cand.filter(q => r(q) && r(q).due > t).sort((a, b) => r(a).due - r(b).due);
+  return shuffle([...dueA, ...newB, ...laterC].slice(0, N));   // 出す順はばらばらにする
+}
+
+// ---- はじめる ----
+// いちばん はじめの画面の「こくご」を押したら、すぐ始める
+$("kStart").onclick = start;
+function start() {
+  unlockAudio();
+  list = pick();
+  idx = 0; correct = 0; wrongs = [];
+  // 時間をはかり始める（問題の画面の上に1秒ごとに表示）
+  stopClock(); startTime = Date.now(); $("kTimer").textContent = fmt(0);
+  clock = setInterval(() => $("kTimer").textContent = fmt(Date.now() - startTime), 1000);
+  show("kQuiz");
+  render();
+}
+
+// ---- 1問を表示：文を出し、3つから選ばせる ----
+function render() {
+  const d = list[idx];
+  $("kCount").textContent = `${idx + 1} / ${N}`;
+  $("kBar").style.width = `${idx / N * 100}%`;
+  $("kAsk").textContent = d.ask;
+  $("kQ").innerHTML = `${d.pre}${d.mid ? `<span class="t">${d.mid}</span>` : ""}${d.box ? `<span class="box"></span>` : ""}${d.post}`;
+  $("kMsg").textContent = ""; $("kMsg").className = "kmsg";
+  missed = false;
+  drawChoices(null);
+}
+
+// 選択肢のボタンを並べる。prevOrder があるときは、前と同じ並び順にならないようにする
+// （まちがえたあと同じ場所を押すだけで正解できないように）
+function drawChoices(prevOrder) {
+  const d = list[idx];
+  let order = shuffle([d.ans, ...d.w]);
+  for (let t = 0; prevOrder && order.join() === prevOrder.join() && t < 20; t++) order = shuffle(order);
+  const box = $("kChoices"); box.innerHTML = "";
+  order.forEach(c => {
+    const b = document.createElement("button");
+    b.textContent = c;
+    b.onclick = () => answer(b, c === d.ans);
+    box.appendChild(b);
+  });
+}
+
+/*
+  ---- 答え合わせ ----
+  まちがえたら、答えは見せずに同じ問題のまま選び直す（けいかアプリと同じ形）。
+  ・点数：1回目で正解した問題だけ数える
+  ・記録：1回でもまちがえた問題は「まちがえた」として記録し、翌日にまた出す
+  ・結果の画面の「まちがえた かんじ」にも出す
+*/
+let missed = false;   // この問題で1回でもまちがえたか
+function answer(btn, ok) {
+  const d = list[idx];
+  const btns = [...document.querySelectorAll("#kChoices button")];
+  btns.forEach(b => b.disabled = true);
+  if (ok) {
+    // 正解：「せいかい！」を1秒見せてから自動で次へ（テンポよく進めるため）
+    soundOk(); btn.classList.add("ok");
+    if (!missed) { correct++; record(d, true); }
+    $("kMsg").textContent = "せいかい！"; $("kMsg").className = "kmsg ok";
+    autoTimer = setTimeout(next, 1000);
+  } else {
+    // まちがい：赤く見せて「もういちど！」と出し、少しおいてから並び順を変えて選び直させる
+    soundNg(); btn.classList.add("ng");
+    if (!missed) { missed = true; wrongs.push(d); record(d, false); }
+    $("kMsg").textContent = "もういちど！"; $("kMsg").className = "kmsg ng";
+    const prev = btns.map(b => b.textContent);
+    autoTimer = setTimeout(() => { $("kMsg").textContent = ""; drawChoices(prev); }, 800);
+  }
+}
+
+// ---- つぎの問題・結果 ----
+function next() {
+  clearTimeout(autoTimer); autoTimer = null;
+  idx++;
+  if (idx < N) { render(); return; }
+  $("kBar").style.width = "100%";
+  // 最後の問題が終わった時点で時間を止め、結果の画面に出す
+  stopClock();
+  $("kTime").textContent = `かかった じかん ${fmt(Date.now() - startTime)}`;
+  $("kScore").innerHTML = `${correct}<small> / ${N}もん</small>`;
+  $("kPraise").textContent = correct === N ? "ぜんぶ せいかい！ すごい！" : correct >= 7 ? "よく できました！" : "もういちど やってみよう！";
+  // まちがえた字を文と読みつきで見せる
+  const rv = $("kReview");
+  if (wrongs.length) {
+    rv.innerHTML = "<h2>まちがえた もんだい</h2>" + wrongs.map(d => `<div>${d.full}</div>`).join("");
+    rv.classList.remove("hide");
+  } else rv.classList.add("hide");
+  soundEnd();
+  show("kResult");
+}
+$("kAgain").onclick = start;
+$("kToHome").onclick = () => show("top");
+// 途中でやめる：結果は出さずに、はじめの画面へ戻る
+$("kQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; stopClock(); show("top"); };
+// 記録を消す（共通の確認ダイアログで確認してから）
+$("kReset").onclick = () => openDlg("こくごの きろくを けしますか？\n（まちがえた もんだいや ふくしゅうの よていが きえます）", () => {
+  rec = {}; try { localStorage.removeItem(KEY); } catch (e) {}
+});
+
+})();
 
 /* ---------- 電波がなくても動くようにする ---------- */
 // sw.js（裏で動く小さなプログラム）を登録する。一度開いたファイルをiPhoneの中に保存し、
