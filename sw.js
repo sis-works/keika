@@ -6,8 +6,8 @@
    - アイコンや文字の形（フォント）などは「保存分があればそれを使い、なければ取りに行って保存する」。
      変わらないものなので、速さを優先する。
    - 保存の名前（CACHE）の末尾の数字を上げると、古い保存分を消して入れ直す。 */
-const CACHE = 'keika-v2';
-const CORE = ['./', 'index.html', 'manifest.json', 'kanji-strokes.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'keika-v3';
+const CORE = ['./', 'index.html', 'manifest.json', 'kanji-strokes.js', 'katakana-strokes.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

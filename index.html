@@ -74,6 +74,14 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .choice:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .choice.right{background:var(--ok)!important;box-shadow:0 6px 0 #2a9460!important}
 .choice.wrong{background:#cfc5bb!important;box-shadow:0 6px 0 #b0a598!important}
+/* ぶんしょうだい：文は、ことばの切れ目（空白）でだけ折り返す。
+   文の行数や式の有無でボタンの位置が動かないよう、文と式の高さをあらかじめとっておく */
+.q.story{font-size:min(23px,5.8vw);font-weight:700;letter-spacing:0;line-height:1.6;white-space:normal;word-break:keep-all;text-align:left;padding:0 10px}
+.story .txt{min-height:8em}
+.story .siki{height:1.5em;line-height:1.5;font-size:1.6em;font-weight:900;text-align:center}
+/* 足し算か引き算かを選ぶボタン：色で答えが分からないよう、2つとも同じ色にする */
+.choices.ops{grid-template-columns:1fr 1fr}
+.choices.ops .choice{font-size:min(30px,7.5vw);background:var(--mix);box-shadow:0 6px 0 #7a4db3}
 .shake{animation:shake .4s}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
 .pop{animation:pop .35s}
@@ -106,7 +114,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .rec .r{text-align:right;font-size:15px;line-height:1.4}
 .rec .w{color:#a33;font-size:13px;margin-top:2px}
 .tag{display:inline-block;color:#fff;border-radius:8px;padding:1px 8px;font-size:13px;margin-right:6px}
-.tag.a{background:var(--add)} .tag.s{background:var(--sub-c)} .tag.m{background:var(--mix)}
+.tag.a{background:var(--add)} .tag.s{background:var(--sub-c)} .tag.m{background:var(--mix)} .tag.b{background:var(--ok)}
 .empty{color:var(--sub);margin:30px 0}
 .danger{background:none;color:var(--ng);font-size:15px;margin-top:16px;padding:8px}
 
@@ -174,20 +182,31 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <!-- こくごは種類を選ばず、かんじ・じょし・かぞえかたをまぜた30問をすぐ始める -->
   <button class="big okb" id="kStart">こくご</button>
   <button class="big kkb" id="wStart">かんじを かく</button>
+  <button class="big mixb" onclick="show('kata')">カタカナ</button>
   <button class="danger" id="kReset">こくごの きろくを けす</button>
   <p class="small-note">おとが でます。iPhoneの おとを オンに してね。</p>
   <!-- 書き順のデータの出どころ（使用条件で表示が必要）。書いている途中にさわらないよう、この画面に置く -->
   <p class="small-note" style="font-size:11px;margin-top:4px">かきじゅんデータ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel、<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>）</p>
 </section>
 
+<!-- カタカナ：えらぶ か かく かを選ぶ画面 -->
+<section id="kata" class="screen">
+  <button class="back" onclick="show('top')">← もどる</button>
+  <h1>カタカナ</h1>
+  <p class="lead">にて いる じに きをつけよう！</p>
+  <button class="big okb" id="tPick">えらぶ</button>
+  <button class="big kkb" id="tWrite">かく</button>
+</section>
+
 <!-- さんすう：はじめの画面 -->
 <section id="home" class="screen">
   <button class="back" onclick="show('top')">← もどる</button>
   <h1>けいさんカード</h1>
-  <p class="lead">30もん れんしゅう しよう！</p>
+  <p class="lead">れんしゅう しよう！</p>
   <button class="big add" onclick="startGame('add')">たしざん</button>
   <button class="big subb" onclick="startGame('sub')">ひきざん</button>
   <button class="big mixb" onclick="startGame('mix')">まぜる</button>
+  <button class="big okb" onclick="startGame('bun')">ぶんしょうだい</button>
   <button class="plain" onclick="showRecords()">きろくを みる</button>
 </section>
 
@@ -297,13 +316,16 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 
 <!-- かんじの書き順のデータ（KANJI_STROKES） -->
 <script src="kanji-strokes.js"></script>
+<!-- カタカナの書き順のデータ（KATAKANA_STROKES） -->
+<script src="katakana-strokes.js"></script>
 <script>
 /* =========================================================
    さんすう（けいさんカード）
    - たしざん：1〜9 ＋ 1〜9
    - ひきざん：1〜19 − 1〜9（答えは0以上。0も出す）
    - まぜる：たしざん15問とひきざん15問を、ばらばらの順番で出す
-   - 1回30問。同じ回では同じ問題を出さない
+   - ぶんしょうだい：短い文を読み、足し算か引き算かを選んでから、答えを選ぶ。1回10問
+   - ぶんしょうだいのほかは1回30問。同じ回では同じ問題を出さない
    - 3択。間違えたら同じ問題のまま、選択肢の組み合わせを作り直す
    - 効果音あり（問題の読み上げは、なしにした）
    - 結果は端末（localStorage）に保存
@@ -311,11 +333,13 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
    ========================================================= */
 
 const TOTAL = 30;              // 1回の問題数
+const BUN_TOTAL = 10;          // ぶんしょうだいの問題数（読むのに時間がかかるので少なくする）
 const STORE_KEY = 'keisan-card-records-v1';
 const MAX_RECORDS = 200;       // 記録が増えすぎないよう上限を決める
 
-let mode = 'add';              // 'add'、'sub'、'mix' のどれか
-let questions = [];            // [{a, b, ans}]
+let mode = 'add';              // 'add'、'sub'、'mix'、'bun'（ぶんしょうだい）のどれか
+let questions = [];            // [{a, b, op, ans}]。ぶんしょうだいは text（問題の文）も持つ
+let opStep = false;            // ぶんしょうだいで、足し算か引き算かを選ぶ段階か
 let idx = 0;                   // 今の問題番号（0始まり）
 let misses = 0;                // 間違えた回数（同じ問題で2回間違えたら2と数える）
 let wrongMap = new Map();      // 間違えた問題 → 回数（一覧表示用）
@@ -343,6 +367,7 @@ function allProblems(m){
 // まぜるは、たしざんとひきざんを半分ずつ（15問ずつ）にしてから順番をばらばらにする。
 // 毎回ランダムに選ぶと片方に偏る回が出るので、数を固定して両方を同じだけ練習できるようにした。
 function makeQuestions(m){
+  if (m === 'bun') return makeStories();
   if (m === 'mix'){
     const half = TOTAL / 2;
     return shuffle([
@@ -351,6 +376,45 @@ function makeQuestions(m){
     ]);
   }
   return shuffle(allProblems(m)).slice(0, TOTAL);
+}
+
+/* ぶんしょうだいの文。A と B に数が入る。
+   ・「あわせる・ふえる・おおいほう」（足し算）と「のこり・ちがい・すくないほう」（引き算）をまんべんなく入れ、
+     「あわせて」「のこりは」のような決まったことばだけで選べないようにする
+   ・数え方は、数で読みが変わりにくい「こ・にん・まい・だい・さつ」だけを使う
+     （「3ぼん」「6ぽん」のような読みの変化は こくご の練習なので、ここでは つまずかせない） */
+const STORIES = {
+  add: [
+    'あかい りんごが Aこ、あおい りんごが Bこ あります。あわせて なんこ ですか？',
+    'おりがみを Aまい もって います。おねえさんから Bまい もらいました。なんまいに なりましたか？',
+    'こうえんに こどもが Aにん います。あとから Bにん きました。みんなで なんにん ですか？',
+    'くるまが Aだい とまって います。そこへ Bだい きました。なんだいに なりましたか？',
+    'えほんを きのう Aさつ、きょう Bさつ よみました。ぜんぶで なんさつ よみましたか？',
+    'おとうとは あめを Aこ もって います。わたしは おとうとより Bこ おおく もって います。わたしの あめは なんこ ですか？',
+    'はこに ボールが Aこ はいって います。もう Bこ いれると、なんこに なりますか？',
+    'バスに Aにん のって います。つぎの ところで Bにん のって きました。いま なんにん のって いますか？',
+  ],
+  sub: [
+    'みかんが Aこ あります。Bこ たべました。のこりは なんこ ですか？',
+    'こどもが Aにん あそんで います。Bにん かえりました。いま なんにん いますか？',
+    'シールを Aまい もって います。いもうとに Bまい あげました。なんまいに なりましたか？',
+    'あかい かみが Aまい、あおい かみが Bまい あります。あかい かみは あおい かみより なんまい おおい ですか？',
+    'おとなが Aにん、こどもが Bにん います。ちがいは なんにん ですか？',
+    'くるまが ぜんぶで Aだい あります。そのうち Bだいは しろい くるまです。しろくない くるまは なんだい ですか？',
+    'おにいさんは ほんを Aさつ よみました。わたしは おにいさんより Bさつ すくない です。わたしは なんさつ よみましたか？',
+    'あめが Aこ あります。Bにんの こどもに 1こずつ あげます。あめは なんこ のこりますか？',
+  ],
+};
+
+// 足し算と引き算を半分ずつ。同じ回では同じ文も同じ式も出さない。
+// 1 は「1こ ふえる」のように文が簡単すぎるので、2以上の数にする。引き算の答えは1以上にする（「ちがいは 0」などを避ける）
+function makeStories(){
+  const pickOp = op => {
+    const nums = shuffle(allProblems(op).filter(q => q.a >= 2 && q.b >= 2 && q.ans >= 1 && q.ans <= 18 && (op === 'add' || q.a <= 18)));
+    return shuffle([...STORIES[op]]).slice(0, BUN_TOTAL / 2)
+      .map((s, i) => ({...nums[i], text: s.replace('A', nums[i].a).replace('B', nums[i].b)}));
+  };
+  return shuffle([...pickOp('add'), ...pickOp('sub')]);
 }
 
 function shuffle(arr){
@@ -445,18 +509,33 @@ function startGame(m){
   show('play');
   startTime = Date.now();
   startTimer();
+  opStep = m === 'bun';
   showQuestion();
 }
 
 function showQuestion(){
   const q = questions[idx];
   const op = q.op === 'add' ? '＋' : '−';
+  const siki = `${q.a}<span class="op">${op}</span>${q.b}<span class="op">＝</span>？`;
+  const qt = document.getElementById('qtext');
   document.getElementById('play').classList.toggle('mode-sub', q.op === 'sub');
-  document.getElementById('qtext').innerHTML =
-    `${q.a}<span class="op">${op}</span>${q.b}<span class="op">＝</span>？`;
-  document.getElementById('count').textContent = `${idx + 1} / ${TOTAL}`;
-  document.getElementById('bar').style.width = `${idx / TOTAL * 100}%`;
+  document.getElementById('count').textContent = `${idx + 1} / ${questions.length}`;
+  document.getElementById('bar').style.width = `${idx / questions.length * 100}%`;
   setMsg('', '');
+  qt.classList.toggle('story', !!q.text);
+  document.getElementById('choices').classList.toggle('ops', opStep);
+  if (q.text){
+    // 足し算か引き算かを選べたら、その式を文の下に出し、答えを選ぶ段階に進む
+    qt.innerHTML = `<div class="txt">${q.text}</div><div class="siki">${opStep ? '' : siki}</div>`;
+    if (opStep){
+      curChoices = ['たしざん', 'ひきざん'];   // いつも同じ並びにして、ことばを読まずに押す まちがいを減らす
+      renderChoices();
+      locked = false;
+      return;
+    }
+  } else {
+    qt.innerHTML = siki;
+  }
   curChoices = makeChoices(q.ans);
   renderChoices();
   locked = false;
@@ -485,7 +564,7 @@ function answer(v, btn){
   locked = true;
   const q = questions[idx];
 
-  if (v === q.ans){
+  if (v === (opStep ? (q.op === 'add' ? 'たしざん' : 'ひきざん') : q.ans)){
     // 正解：少し見せてから次の問題へ
     // 待ちは0.4秒。ピンポン（約0.3秒）が鳴り終わり、正解の手応えが残る最短の間として決めた。
     // すらすら解けたとき30問で約1分になるよう、0.7秒から短くした。
@@ -493,8 +572,10 @@ function answer(v, btn){
     setMsg('せいかい！', 'ok');
     soundOk();
     setTimeout(() => {
+      if (opStep){ opStep = false; showQuestion(); return; }   // 同じ問題の、答えを選ぶ段階へ
       idx++;
-      if (idx >= TOTAL) finish();
+      opStep = mode === 'bun';
+      if (idx >= questions.length) finish();
       else showQuestion();
     }, 400);
   } else {
@@ -509,7 +590,7 @@ function answer(v, btn){
     setMsg('ざんねん！ もういちど', 'ng');
     soundNg();
     setTimeout(() => {
-      curChoices = remakeChoices(q.ans, curChoices);
+      if (!opStep) curChoices = remakeChoices(q.ans, curChoices);
       renderChoices();
       locked = false;
     }, 900);
@@ -559,12 +640,12 @@ function finish(){
 
   // 「もう いっかい」は同じ種類（たしざん／ひきざん）でやり直す
   const again = document.getElementById('againBtn');
-  again.className = 'big ' + ({add: 'add', sub: 'subb', mix: 'mixb'}[mode]);
+  again.className = 'big ' + ({add: 'add', sub: 'subb', mix: 'mixb', bun: 'okb'}[mode]);
   again.onclick = () => startGame(mode);
 
   saveRecord({ t: Date.now(), mode, sec, misses, wrong: [...wrongMap.keys()] });
 
-  // その日に最後までやった回数を出す（たしざん・ひきざん・まぜるの合計。今終わった回も含む）。
+  // その日に最後までやった回数を出す（たしざん・ひきざん・まぜる・ぶんしょうだいの合計。今終わった回も含む）。
   // 保存してある記録から数えるので、途中でやめた回（記録に残らない）は数えない。
   // 日付は端末の時計で、夜0時に切り替わる。
   // 記録が保存できない環境では0になるので、少なくとも今回の1回は出す。
@@ -612,7 +693,7 @@ function showRecords(){
       el.innerHTML = `
         <div>
           <div class="d">${ds}</div>
-          <div class="m"><span class="tag ${{add: 'a', sub: 's', mix: 'm'}[r.mode]}">${{add: 'たしざん', sub: 'ひきざん', mix: 'まぜる'}[r.mode]}</span></div>
+          <div class="m"><span class="tag ${{add: 'a', sub: 's', mix: 'm', bun: 'b'}[r.mode]}">${{add: 'たしざん', sub: 'ひきざん', mix: 'まぜる', bun: 'ぶんしょうだい'}[r.mode]}</span></div>
           ${r.wrong && r.wrong.length ? `<div class="w">${r.wrong.join('　')}</div>` : ''}
         </div>
         <div class="r">${fmt(r.sec)}<br>まちがい ${r.misses}</div>`;
@@ -839,11 +920,25 @@ const ITEMS = [
     ask: `「${d[1]}□」の よみかたは？`, full: `${d[0]}${d[3]}${d[2]}` })),
 ];
 
-const N = 30;              // 1回の問題数（さんすうと同じ30問）
+/*
+  ---- カタカナ（ア〜ンの46字） ----
+  1つの組は [ひらがな, カタカナ, まちがい1, まちがい2]。
+  まちがいには、形の似た字（シ・ツ・ソ・ン、ク・ケ・タ など）を入れる
+*/
+const KATA = "アマヤ イトノ ウワフ エユコ オホネ カクヤ キモテ クケタ ケクチ コユロ サセヤ シツン スヌフ セサヤ ソンリ タクヌ チテケ ツシソ テチラ トイナ ナメト ニミコ ヌスメ ネオホ ノメソ ハルイ ヒモセ フワラ ヘハク ホオネ マムア ミニシ ムマア メナヌ モキヒ ヤカセ ユコエ ヨユモ ラフヲ リソル ルレハ レルノ ロコヨ ワウク ヲラフ ンソシ".split(" ")
+  .map(s => [String.fromCharCode(s.charCodeAt(0) - 0x60), ...s]);   // カタカナの文字番号から 0x60 を引くと、同じ音のひらがなになる
+const T_ITEMS = KATA.map(d => ({ cat: "t", key: "t:" + d[1], pre: "", mid: d[0], box: false, post: "", ans: d[1], w: [d[2], d[3]],
+  ask: "カタカナは どれ？", full: `${d[0]} → ${d[1]}` }));
+
+// 3つから選ぶ練習の種類：問題、1回の数、終わったあとに戻る画面。
+// こくごは30問（さんすうと同じ）。カタカナは46字しかなく、続けて同じ字ばかりにならないよう20問にする
+const SETS = { koku: { items: ITEMS, n: 30, home: "top" }, kata: { items: T_ITEMS, n: 20, home: "kata" } };
+let set = SETS.koku;
+let N = set.n;             // 今回の問題数
 // 種類は選ばせず、いつも かんじ・じょし・かぞえかた をまぜて出す。
 // 種類ごとに選ぶしくみ（cat）は、あとで戻せるように残しておく
 let cat = "all";
-let list = [];             // 今回の30問（ITEMS の要素）
+let list = [];             // 今回の問題（ITEMS か T_ITEMS の要素）
 let idx = 0, correct = 0, wrongs = [];
 let autoTimer = null;      // 正解後に自動で次へ進むためのタイマー
 
@@ -917,10 +1012,12 @@ function pick(items = ITEMS, table = rec, n = N) {
 
 // ---- はじめる ----
 // いちばん はじめの画面の「こくご」を押したら、すぐ始める
-$("kStart").onclick = start;
+$("kStart").onclick = () => { set = SETS.koku; start(); };
+$("tPick").onclick = () => { set = SETS.kata; start(); };
 function start() {
   unlockAudio();
-  list = pick();
+  N = set.n;
+  list = pick(set.items);
   idx = 0; correct = 0; wrongs = [];
   // 時間をはかり始める（問題の画面の上に1秒ごとに表示）
   stopClock(); startTime = Date.now(); $("kTimer").textContent = fmt(0);
@@ -1007,9 +1104,9 @@ function next() {
   show("kResult");
 }
 $("kAgain").onclick = start;
-$("kToHome").onclick = () => show("top");
+$("kToHome").onclick = () => show(set.home);
 // 途中でやめる：結果は出さずに、はじめの画面へ戻る
-$("kQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; stopClock(); show("top"); };
+$("kQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; stopClock(); show(set.home); };
 // 記録を消す（共通の確認ダイアログで確認してから）
 $("kReset").onclick = () => openDlg("こくごの きろくを けしますか？\n（まちがえた もんだいや ふくしゅうの よていが きえます）", () => {
   rec = {}; try { localStorage.removeItem(KEY); } catch (e) {}
@@ -1017,7 +1114,7 @@ $("kReset").onclick = () => openDlg("こくごの きろくを けしますか�
 });
 
 /* =========================================================
-   かんじを かく（書き順の練習）
+   かんじを かく・カタカナを かく（書き順の練習）
    ・1回10字。1字につき「なぞる」→「みないで かく」の順に2回書く
    ・1画ごとに、順番・向き・だいたいの位置を見る。1年生の指書きなので甘めに判定し、
      とめ・はね・はらいの良し悪しは見ない
@@ -1027,7 +1124,15 @@ $("kReset").onclick = () => openDlg("こくごの きろくを けしますか�
    ========================================================= */
 const W_N = 10;
 const W_KEY = "kanji1-write-v1";     // 読みの記録（KEY）とは別に保存する
-const W_ITEMS = DATA.map(d => ({ key: d[0], cat: "w", pre: d[1], post: d[2], yomi: d[3] }));
+const W_ITEMS = DATA.map(d => ({ key: d[0], cat: "w", pre: d[1], post: d[2], yomi: d[3], full: `${d[1]}${d[0]}${d[2]}（${d[3]}）` }));
+// カタカナは、ひらがなを見せて書かせる
+const WT_ITEMS = KATA.map(d => ({ key: d[1], cat: "wt", pre: "", post: "", yomi: d[0], full: `${d[0]} → ${d[1]}` }));
+// 書く練習の種類。strokes を関数にしているのは、データのファイルが読めなかったときに、ここで止まらないようにするため
+const W_SETS = {
+  kanji: { items: W_ITEMS, strokes: () => typeof KANJI_STROKES === "undefined" ? null : KANJI_STROKES, name: "かんじ", home: "top" },
+  kata: { items: WT_ITEMS, strokes: () => typeof KATAKANA_STROKES === "undefined" ? null : KATAKANA_STROKES, name: "カタカナ", home: "kata" },
+};
+let wSet = W_SETS.kanji;
 let wRec = {};
 try { wRec = JSON.parse(localStorage.getItem(W_KEY) || "{}") || {}; } catch (e) { wRec = {}; }
 function saveWRec() { try { localStorage.setItem(W_KEY, JSON.stringify(wRec)); } catch (e) {} }
@@ -1096,9 +1201,9 @@ function wMsg(text, cls) { $("wMsg").textContent = text; $("wMsg").className = "
 
 function wStart() {
   // 書き順のデータが読めなかったとき（はじめて開いたときに電波が切れたなど）は、始めずに知らせる
-  if (typeof KANJI_STROKES === "undefined") { openDlg("よみこめませんでした。\nもういちど ひらきなおしますか？", () => location.reload()); return; }
+  if (!wSet.strokes()) { openDlg("よみこめませんでした。\nもういちど ひらきなおしますか？", () => location.reload()); return; }
   unlockAudio();
-  wList = pick(W_ITEMS, wRec, W_N);
+  wList = pick(wSet.items, wRec, W_N);
   wIdx = 0; wCorrect = 0; wWrongs = [];
   stopClock(); startTime = Date.now(); $("wTimer").textContent = fmt(0);
   clock = setInterval(() => $("wTimer").textContent = fmt(Date.now() - startTime), 1000);
@@ -1111,16 +1216,16 @@ function wShowChar() {
   const d = wList[wIdx];
   $("wCount").textContent = `${wIdx + 1} / ${W_N}`;
   $("wBar").style.width = `${wIdx / W_N * 100}%`;
-  // 漢字は見せず、読みを色つきで出す（みないで かく のときに答えが見えないように）
+  // 答えの字は見せず、読み（カタカナのときは ひらがな）を色つきで出す（みないで かく のときに答えが見えないように）
   $("wQ").innerHTML = `${d.pre}<span class="t">${d.yomi}</span>${d.post}`;
-  wModels = KANJI_STROKES[d.key].map(wModel);
+  wModels = wSet.strokes()[d.key].map(wModel);
   wHinted = false;
   wBegin(true);
 }
 
 function wBegin(trace) {
   wTrace = trace; wStroke = 0; wMiss = 0; wPts = null; wPointer = null;
-  $("wAsk").textContent = trace ? "① なぞって かこう" : "② みないで かこう";
+  $("wAsk").textContent = trace ? "① なぞって かこう" : wSet === W_SETS.kata ? "② みないで カタカナで かこう" : "② みないで かこう";
   $("wHint").style.visibility = trace ? "hidden" : "visible";   // 場所は残し、ますの位置が動かないようにする
   wMsg("");
   wDraw();
@@ -1129,7 +1234,7 @@ function wBegin(trace) {
 
 // 今の様子を描き直す：薄いお手本（なぞるとき）→ 書き終えた画 → 次の画の見本
 function wDraw() {
-  const s = KANJI_STROKES[wList[wIdx].key];
+  const s = wSet.strokes()[wList[wIdx].key];
   let h = wTrace ? s.map(d => `<path class="model" d="${d}"/>`).join("") : "";
   // 書けた画は見本の形で置く（ずれが重なって、後の画の位置が分からなくならないように）
   h += s.slice(0, wStroke).map(d => `<path class="done" d="${d}"/>`).join("");
@@ -1219,15 +1324,16 @@ function wNext() {
   // ほめ言葉の基準は、こくごの結果と同じ
   $("wPraise").textContent = wCorrect === W_N ? "ぜんぶ かけたね！ すごい！" : wCorrect >= W_N * 0.7 ? "よく できました！" : "もういちど やってみよう！";
   const rv = $("wReview");
-  rv.innerHTML = "<h2>もういちど れんしゅうする かんじ</h2>" + wWrongs.map(d => `<div>${d.pre}${d.key}${d.post}（${d.yomi}）</div>`).join("");
+  rv.innerHTML = "<h2>もういちど れんしゅうする " + wSet.name + "</h2>" + wWrongs.map(d => `<div>${d.full}</div>`).join("");
   rv.classList.toggle("hide", !wWrongs.length);
   soundEnd();
   show("wResult");
 }
-$("wStart").onclick = wStart;
+$("wStart").onclick = () => { wSet = W_SETS.kanji; wStart(); };
+$("tWrite").onclick = () => { wSet = W_SETS.kata; wStart(); };
 $("wAgain").onclick = wStart;
-$("wToHome").onclick = () => show("top");
-$("wQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; wLocked = true; stopClock(); show("top"); };
+$("wToHome").onclick = () => show(wSet.home);
+$("wQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; wLocked = true; stopClock(); show(wSet.home); };
 
 })();
 
