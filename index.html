@@ -192,9 +192,9 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <h1>こくご</h1>
   <p class="lead">なにを れんしゅう する？</p>
   <!-- かんじの読み・じょし・かぞえかたを まぜた30問。中の種類は選ばせず、すぐ始める -->
-  <button class="big okb" id="kStart">ことばの もんだい</button>
+  <button class="big okb" id="kStart">ことばクイズ</button>
   <button class="big kkb" id="wStart">かんじを かく</button>
-  <button class="big mixb" id="tWrite">カタカナ</button>
+  <button class="big mixb" id="tWrite">カタカナを かく</button>
 </section>
 
 <!-- さんすう：はじめの画面 -->
@@ -455,7 +455,7 @@ function remakeChoices(ans, prev){
 /* 効果音は こくご でも共通で使う */
 
 // iPhoneでは、ボタンを押したときに一度音を鳴らす準備をしないと音が出ない。
-// そのため「たしざん」「ひきざん」（こくごでは「ことばの もんだい」など）のボタンを押したときに準備する。
+// そのため「たしざん」「ひきざん」（こくごでは「ことばクイズ」など）のボタンを押したときに準備する。
 let actx = null;
 function unlockAudio(){
   try{
@@ -996,7 +996,7 @@ function pick(items = ITEMS, table = rec, n = N) {
 }
 
 // ---- はじめる ----
-// こくごの画面の「ことばの もんだい」を押したら、すぐ始める
+// こくごの画面の「ことばクイズ」を押したら、すぐ始める
 $("kStart").onclick = start;
 function start() {
   unlockAudio();
