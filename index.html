@@ -194,16 +194,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <!-- かんじの読み・じょし・かぞえかたを まぜた30問。中の種類は選ばせず、すぐ始める -->
   <button class="big okb" id="kStart">ことばの もんだい</button>
   <button class="big kkb" id="wStart">かんじを かく</button>
-  <button class="big mixb" onclick="show('kata')">カタカナ</button>
-</section>
-
-<!-- カタカナ：えらぶ か かく かを選ぶ画面 -->
-<section id="kata" class="screen">
-  <button class="back" onclick="show('koku')">← もどる</button>
-  <h1>カタカナ</h1>
-  <p class="lead">にて いる じに きをつけよう！</p>
-  <button class="big okb" id="tPick">えらぶ</button>
-  <button class="big kkb" id="tWrite">かく</button>
+  <button class="big mixb" id="tWrite">カタカナ</button>
 </section>
 
 <!-- さんすう：はじめの画面 -->
@@ -928,25 +919,11 @@ const ITEMS = [
     ask: `「${d[1]}□」の よみかたは？`, full: `${d[0]}${d[3]}${d[2]}` })),
 ];
 
-/*
-  ---- カタカナ（ア〜ンの46字） ----
-  1つの組は [ひらがな, カタカナ, まちがい1, まちがい2]。
-  まちがいには、形の似た字（シ・ツ・ソ・ン、ク・ケ・タ など）を入れる
-*/
-const KATA = "アマヤ イトノ ウワフ エユコ オホネ カクヤ キモテ クケタ ケクチ コユロ サセヤ シツン スヌフ セサヤ ソンリ タクヌ チテケ ツシソ テチラ トイナ ナメト ニミコ ヌスメ ネオホ ノメソ ハルイ ヒモセ フワラ ヘハク ホオネ マムア ミニシ ムマア メナヌ モキヒ ヤカセ ユコエ ヨユモ ラフヲ リソル ルレハ レルノ ロコヨ ワウク ヲラフ ンソシ".split(" ")
-  .map(s => [String.fromCharCode(s.charCodeAt(0) - 0x60), ...s]);   // カタカナの文字番号から 0x60 を引くと、同じ音のひらがなになる
-const T_ITEMS = KATA.map(d => ({ cat: "t", key: "t:" + d[1], pre: "", mid: d[0], box: false, post: "", ans: d[1], w: [d[2], d[3]],
-  ask: "カタカナは どれ？", full: `${d[0]} → ${d[1]}` }));
-
-// 3つから選ぶ練習の種類：問題、1回の数、終わったあとに戻る画面。
-// こくごは30問（さんすうと同じ）。カタカナは46字しかなく、続けて同じ字ばかりにならないよう20問にする
-const SETS = { koku: { items: ITEMS, n: 30, home: "koku" }, kata: { items: T_ITEMS, n: 20, home: "kata" } };
-let set = SETS.koku;
-let N = set.n;             // 今回の問題数
+const N = 30;              // 1回の問題数（さんすうと同じ30問）
 // 種類は選ばせず、いつも かんじ・じょし・かぞえかた をまぜて出す。
 // 種類ごとに選ぶしくみ（cat）は、あとで戻せるように残しておく
 let cat = "all";
-let list = [];             // 今回の問題（ITEMS か T_ITEMS の要素）
+let list = [];             // 今回の30問（ITEMS の要素）
 let idx = 0, correct = 0, wrongs = [];
 let autoTimer = null;      // 正解後に自動で次へ進むためのタイマー
 
@@ -1020,12 +997,10 @@ function pick(items = ITEMS, table = rec, n = N) {
 
 // ---- はじめる ----
 // こくごの画面の「ことばの もんだい」を押したら、すぐ始める
-$("kStart").onclick = () => { set = SETS.koku; start(); };
-$("tPick").onclick = () => { set = SETS.kata; start(); };
+$("kStart").onclick = start;
 function start() {
   unlockAudio();
-  N = set.n;
-  list = pick(set.items);
+  list = pick();
   idx = 0; correct = 0; wrongs = [];
   // 時間をはかり始める（問題の画面の上に1秒ごとに表示）
   stopClock(); startTime = Date.now(); $("kTimer").textContent = fmt(0);
@@ -1112,9 +1087,9 @@ function next() {
   show("kResult");
 }
 $("kAgain").onclick = start;
-$("kToHome").onclick = () => show(set.home);
+$("kToHome").onclick = () => show("koku");
 // 途中でやめる：結果は出さずに、はじめの画面へ戻る
-$("kQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; stopClock(); show(set.home); };
+$("kQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; stopClock(); show("koku"); };
 // 記録を消す（共通の確認ダイアログで確認してから）
 $("kReset").onclick = () => openDlg("こくごの きろくを けしますか？\n（まちがえた もんだいや ふくしゅうの よていが きえます）", () => {
   rec = {}; try { localStorage.removeItem(KEY); } catch (e) {}
@@ -1133,12 +1108,14 @@ $("kReset").onclick = () => openDlg("こくごの きろくを けしますか�
 const W_N = 10;
 const W_KEY = "kanji1-write-v1";     // 読みの記録（KEY）とは別に保存する
 const W_ITEMS = DATA.map(d => ({ key: d[0], cat: "w", pre: d[1], post: d[2], yomi: d[3], full: `${d[1]}${d[0]}${d[2]}（${d[3]}）` }));
-// カタカナは、ひらがなを見せて書かせる
+// カタカナ（ア〜ンの46字）。ひらがなを見せて書かせる。
+// カタカナの文字番号から 0x60 を引くと、同じ音のひらがなになる
+const KATA = [..."アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"].map(k => [String.fromCharCode(k.charCodeAt(0) - 0x60), k]);
 const WT_ITEMS = KATA.map(d => ({ key: d[1], cat: "wt", pre: "", post: "", yomi: d[0], full: `${d[0]} → ${d[1]}` }));
 // 書く練習の種類。strokes を関数にしているのは、データのファイルが読めなかったときに、ここで止まらないようにするため
 const W_SETS = {
   kanji: { items: W_ITEMS, strokes: () => typeof KANJI_STROKES === "undefined" ? null : KANJI_STROKES, name: "かんじ", home: "koku" },
-  kata: { items: WT_ITEMS, strokes: () => typeof KATAKANA_STROKES === "undefined" ? null : KATAKANA_STROKES, name: "カタカナ", home: "kata" },
+  kata: { items: WT_ITEMS, strokes: () => typeof KATAKANA_STROKES === "undefined" ? null : KATAKANA_STROKES, name: "カタカナ", home: "koku" },
 };
 let wSet = W_SETS.kanji;
 let wRec = {};
