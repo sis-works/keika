@@ -142,6 +142,25 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .kreview h2{font-size:18px;margin:0 0 8px;color:var(--sub)}
 .kreview div{font-size:24px;padding:4px 0;border-bottom:1px dashed #e8dccf;font-family:"Klee One","Zen Maru Gothic",sans-serif}
 .kreview div:last-child{border-bottom:none}
+/* 322px は、ます以外（上の表示・文・下の知らせとボタン）の高さの合計。 */
+/* かんじを かく：書くます。指でなぞったときに画面が動かないよう touch-action: none にする。
+   大きさは、画面の横幅と高さの両方に収まるようにする（書いている途中で画面を動かさなくてすむように） */
+.wpad{width:min(100%,340px,calc(100vh - 322px));aspect-ratio:1;background:#fff;border:3px solid #e8dccf;border-radius:20px;margin-top:14px;overflow:hidden}
+.wpad svg{display:block;width:100%;height:100%;touch-action:none}
+.wpad path,.wpad polyline{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.wpad .grid{stroke:#efe3d4;stroke-width:1;stroke-dasharray:3 3}
+.wpad .model{stroke:#e6ddd3}
+.wpad .done,.wpad .pen{stroke:var(--ink)}
+.wpad .bad{stroke:var(--ng);opacity:.5}
+/* 次に書く画の見本：書く向きが分かるよう、書き始めから線がのびる動きをつける */
+.wpad .guide{stroke:#ffb899;stroke-dasharray:1;animation:guide .9s ease both}
+@keyframes guide{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.wpad circle{fill:var(--kk)}
+.wpad text{fill:#fff;font-size:7px;font-weight:900;text-anchor:middle}
+.wsent{padding:8px}
+.wsent .kq{font-size:min(30px,7vw);line-height:1.6}
+.whint{background:none;color:var(--sub);font-size:17px;padding:10px 16px}
+.small-note a{color:inherit}
 .hide{display:none !important}
 </style>
 </head>
@@ -154,8 +173,11 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <button class="big add" onclick="show('home')">さんすう</button>
   <!-- こくごは種類を選ばず、かんじ・じょし・かぞえかたをまぜた30問をすぐ始める -->
   <button class="big okb" id="kStart">こくご</button>
+  <button class="big kkb" id="wStart">かんじを かく</button>
   <button class="danger" id="kReset">こくごの きろくを けす</button>
   <p class="small-note">おとが でます。iPhoneの おとを オンに してね。</p>
+  <!-- 書き順のデータの出どころ（使用条件で表示が必要）。書いている途中にさわらないよう、この画面に置く -->
+  <p class="small-note" style="font-size:11px;margin-top:4px">かきじゅんデータ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel、<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>）</p>
 </section>
 
 <!-- さんすう：はじめの画面 -->
@@ -239,12 +261,42 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <button class="plain" id="kToHome">はじめに もどる</button>
 </section>
 
+<!-- かんじを かく：書く画面 -->
+<section id="wQuiz" class="screen">
+  <div class="topbar">
+    <button class="quit" id="wQuit">✕ やめる</button>
+    <span id="wCount">1 / 10</span>
+    <span id="wTimer">0びょう</span>
+  </div>
+  <div class="progress"><i id="wBar"></i></div>
+  <div class="kask" id="wAsk"></div>
+  <div class="kcard wsent"><div class="kq" id="wQ"></div></div>
+  <div class="wpad"><svg id="wPad" viewBox="0 0 109 109">
+    <path class="grid" d="M54.5,0V109M0,54.5H109"/>
+    <g id="wInk"></g>
+  </svg></div>
+  <div class="kmsg" id="wMsg"></div>
+  <button class="whint" id="wHint">みほんを みる</button>
+</section>
+
+<!-- かんじを かく：結果の画面 -->
+<section id="wResult" class="screen">
+  <div class="kscore" id="wScore"></div>
+  <div class="praise" id="wPraise"></div>
+  <div class="ktime" id="wTime"></div>
+  <div class="kreview hide" id="wReview"></div>
+  <button class="big kkb" id="wAgain">もう いっかい</button>
+  <button class="plain" id="wToHome">はじめに もどる</button>
+</section>
+
 <div class="dlg" id="dlg"><div>
   <p id="dlgText"></p>
   <button style="background:#cfc5bb" onclick="closeDlg(false)">いいえ</button>
   <button style="background:var(--ng)" onclick="closeDlg(true)">はい</button>
 </div></div>
 
+<!-- かんじの書き順のデータ（KANJI_STROKES） -->
+<script src="kanji-strokes.js"></script>
 <script>
 /* =========================================================
    さんすう（けいさんカード）
@@ -833,15 +885,16 @@ try {
 function saveRec() { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} }
 // 端末の時計で「今日」を日の通し番号にする（日本時間の0時で日が変わるように、時差を足す）
 function today() { const n = new Date(); return Math.floor((n.getTime() - n.getTimezoneOffset() * 60000) / 86400000); }
-function record(d, ok) {
-  const r = rec[d.key];
+// table と save は記録の置き場所。省くと読みなどの記録、「かんじを かく」では書きの記録を渡す
+function record(d, ok, table = rec, save = saveRec) {
+  const r = table[d.key];
   if (ok) {
     const lv = r ? Math.min(r.lv + 1, STEPS.length - 1) : 0;
-    rec[d.key] = { lv, due: today() + STEPS[Math.max(lv, 0)] };
+    table[d.key] = { lv, due: today() + STEPS[Math.max(lv, 0)] };
   } else {
-    rec[d.key] = { lv: -1, due: today() + 1 };
+    table[d.key] = { lv: -1, due: today() + 1 };
   }
-  saveRec();
+  save();
 }
 
 /* 効果音は、さんすう（けいさんカード）の unlockAudio・soundOk・soundNg・soundEnd を共通で使う */
@@ -851,14 +904,15 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 
 // ---- 30問を選ぶ ----
 //  ア．出す日が来たもの（古い順）→ イ．一度も出していないもの（ばらばら）→ ウ．出す日が近いもの
-function pick() {
+// 「かんじを かく」でも同じ選び方をするので、問題・記録・数を受け取れるようにしてある
+function pick(items = ITEMS, table = rec, n = N) {
   // 「まぜる」のときは全部の種類から選ぶ（問題の数が多い かんじ が多めに出る）
-  const cand = shuffle(ITEMS.filter(q => cat === "all" || q.cat === cat)), t = today();
-  const r = q => rec[q.key];
+  const cand = shuffle(items.filter(q => cat === "all" || q.cat === cat)), t = today();
+  const r = q => table[q.key];
   const dueA = cand.filter(q => r(q) && r(q).due <= t).sort((a, b) => r(a).due - r(b).due);
   const newB = cand.filter(q => !r(q));
   const laterC = cand.filter(q => r(q) && r(q).due > t).sort((a, b) => r(a).due - r(b).due);
-  return shuffle([...dueA, ...newB, ...laterC].slice(0, N));   // 出す順はばらばらにする
+  return shuffle([...dueA, ...newB, ...laterC].slice(0, n));   // 出す順はばらばらにする
 }
 
 // ---- はじめる ----
@@ -959,7 +1013,221 @@ $("kQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; stopCloc
 // 記録を消す（共通の確認ダイアログで確認してから）
 $("kReset").onclick = () => openDlg("こくごの きろくを けしますか？\n（まちがえた もんだいや ふくしゅうの よていが きえます）", () => {
   rec = {}; try { localStorage.removeItem(KEY); } catch (e) {}
+  wRec = {}; try { localStorage.removeItem(W_KEY); } catch (e) {}   // 書きの記録も「こくごの きろく」なので一緒に消す
 });
+
+/* =========================================================
+   かんじを かく（書き順の練習）
+   ・1回10字。1字につき「なぞる」→「みないで かく」の順に2回書く
+   ・1画ごとに、順番・向き・だいたいの位置を見る。1年生の指書きなので甘めに判定し、
+     とめ・はね・はらいの良し悪しは見ない
+   ・点数と記録は「みないで かく」だけで決める。
+     指がすべっただけで「まちがえた」にならないよう、1回の書き直しは許し、
+     見本が出たとき（同じ画を2回続けてまちがえた／「みほんを みる」を押した）だけ「まちがえた」にする
+   ========================================================= */
+const W_N = 10;
+const W_KEY = "kanji1-write-v1";     // 読みの記録（KEY）とは別に保存する
+const W_ITEMS = DATA.map(d => ({ key: d[0], cat: "w", pre: d[1], post: d[2], yomi: d[3] }));
+let wRec = {};
+try { wRec = JSON.parse(localStorage.getItem(W_KEY) || "{}") || {}; } catch (e) { wRec = {}; }
+function saveWRec() { try { localStorage.setItem(W_KEY, JSON.stringify(wRec)); } catch (e) {} }
+
+let wList = [], wIdx = 0, wCorrect = 0, wWrongs = [];
+let wTrace = true;        // true＝なぞる、false＝みないで かく
+let wStroke = 0;          // 今書く画（0始まり）
+let wMiss = 0;            // 今の画で続けてまちがえた回数
+let wHinted = false;      // この字の「みないで かく」で見本が出たか
+let wLocked = true;       // 次へ進む間など、書けない状態
+let wModels = [];         // 今の字の、各画を点の並びにしたもの
+let wPts = null, wPen = null, wPointer = null;   // 書いている途中の線
+let wTimerId = null;
+
+/* ---------- 線の判定 ---------- */
+
+const W_PTS = 24;         // 線をこの数の点にそろえて比べる
+const wDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const wLen = p => p.slice(1).reduce((s, q, i) => s + wDist(p[i], q), 0);
+
+// 指の速さで点の間隔がばらつくので、同じ間隔の点に並べ直す
+function wResample(p) {
+  const step = wLen(p) / (W_PTS - 1), out = [p[0]];
+  let need = step;
+  for (let i = 1; i < p.length; i++) {
+    let a = p[i - 1], d = wDist(a, p[i]);
+    while (d >= need && d > 0 && out.length < W_PTS - 1) {
+      a = [a[0] + (p[i][0] - a[0]) * need / d, a[1] + (p[i][1] - a[1]) * need / d];
+      out.push(a); d = wDist(a, p[i]); need = step;
+    }
+    need -= d;
+  }
+  while (out.length < W_PTS) out.push(p[p.length - 1]);
+  return out;
+}
+
+// 見本の線（SVGの線の形）を点の並びにする
+function wModel(d) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  el.setAttribute("d", d);
+  const L = el.getTotalLength();
+  return Array.from({ length: W_PTS }, (_, i) => { const q = el.getPointAtLength(L * i / (W_PTS - 1)); return [q.x, q.y]; });
+}
+
+// 2つの線の離れぐあい（点どうしの距離の平均）
+const wGap = (a, b) => a.reduce((s, p, i) => s + wDist(p, b[i]), 0) / a.length;
+
+// 書いた線が models の n 番目の画と合っているか。
+// 合っていれば ""、違えばどこが違うかを知らせる言葉を返す。数字は 109×109 のます目での長さ
+function wJudge(pts, models, n) {
+  const m = models[n], p = wResample(pts), len = wLen(pts), mLen = wLen(m);
+  const gap = wGap(p, m), back = wGap(p.slice().reverse(), m);
+  // 向き：逆にたどったほうが見本に近ければ、逆向きに書いている
+  if (back < gap && back < 18) return "むきが ちがうよ";
+  // 順番：ほかの画のほうがずっと近ければ、その画を先に書いている。
+  // （三の横線のように近くに並ぶ画があるので、位置の甘い判定だけでは順番ちがいを見のがす）
+  if (models.some((o, i) => i !== n && Math.min(wGap(p, o), wGap(p.slice().reverse(), o)) < gap * 0.6)) return "じゅんばんが ちがうよ";
+  if (len < mLen * 0.4) return "もっと ながく かこう";
+  if (gap > 18 || len > mLen * 2 + 15 || wDist(p[0], m[0]) > 28 || wDist(p[W_PTS - 1], m[W_PTS - 1]) > 30) return "もういちど！";
+  return "";
+}
+
+/* ---------- 画面 ---------- */
+
+function wMsg(text, cls) { $("wMsg").textContent = text; $("wMsg").className = "kmsg " + (cls || ""); }
+
+function wStart() {
+  // 書き順のデータが読めなかったとき（はじめて開いたときに電波が切れたなど）は、始めずに知らせる
+  if (typeof KANJI_STROKES === "undefined") { openDlg("よみこめませんでした。\nもういちど ひらきなおしますか？", () => location.reload()); return; }
+  unlockAudio();
+  wList = pick(W_ITEMS, wRec, W_N);
+  wIdx = 0; wCorrect = 0; wWrongs = [];
+  stopClock(); startTime = Date.now(); $("wTimer").textContent = fmt(0);
+  clock = setInterval(() => $("wTimer").textContent = fmt(Date.now() - startTime), 1000);
+  show("wQuiz");
+  wShowChar();
+}
+
+// 1字を始める（なぞる から）
+function wShowChar() {
+  const d = wList[wIdx];
+  $("wCount").textContent = `${wIdx + 1} / ${W_N}`;
+  $("wBar").style.width = `${wIdx / W_N * 100}%`;
+  // 漢字は見せず、読みを色つきで出す（みないで かく のときに答えが見えないように）
+  $("wQ").innerHTML = `${d.pre}<span class="t">${d.yomi}</span>${d.post}`;
+  wModels = KANJI_STROKES[d.key].map(wModel);
+  wHinted = false;
+  wBegin(true);
+}
+
+function wBegin(trace) {
+  wTrace = trace; wStroke = 0; wMiss = 0; wPts = null; wPointer = null;
+  $("wAsk").textContent = trace ? "① なぞって かこう" : "② みないで かこう";
+  $("wHint").style.visibility = trace ? "hidden" : "visible";   // 場所は残し、ますの位置が動かないようにする
+  wMsg("");
+  wDraw();
+  wLocked = false;
+}
+
+// 今の様子を描き直す：薄いお手本（なぞるとき）→ 書き終えた画 → 次の画の見本
+function wDraw() {
+  const s = KANJI_STROKES[wList[wIdx].key];
+  let h = wTrace ? s.map(d => `<path class="model" d="${d}"/>`).join("") : "";
+  // 書けた画は見本の形で置く（ずれが重なって、後の画の位置が分からなくならないように）
+  h += s.slice(0, wStroke).map(d => `<path class="done" d="${d}"/>`).join("");
+  if (wStroke < s.length && (wTrace || wMiss >= 2)) {
+    const [x, y] = wModels[wStroke][0];
+    h += `<path class="guide" pathLength="1" d="${s[wStroke]}"/><circle cx="${x}" cy="${y}" r="5"/><text x="${x}" y="${y + 2.5}">${wStroke + 1}</text>`;
+  }
+  $("wInk").innerHTML = h;
+}
+
+/* ---------- 指の動き ---------- */
+
+function wPos(e) {
+  const r = $("wPad").getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * 109, (e.clientY - r.top) / r.height * 109];
+}
+$("wPad").addEventListener("pointerdown", e => {
+  if (wLocked || wPointer !== null) return;   // 2本目の指や、置いた手のひらは無視する
+  e.preventDefault();
+  wPointer = e.pointerId;
+  try { $("wPad").setPointerCapture(e.pointerId); } catch (err) {}   // ますの外へ指が出ても線を続ける
+  wPts = [wPos(e)];
+  wPen = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+  wPen.setAttribute("class", "pen");
+  $("wInk").appendChild(wPen);
+  wMsg("");
+});
+$("wPad").addEventListener("pointermove", e => {
+  if (e.pointerId !== wPointer || !wPts) return;
+  wPts.push(wPos(e));
+  wPen.setAttribute("points", wPts.map(p => p.map(v => v.toFixed(1)).join()).join(" "));
+});
+$("wPad").addEventListener("pointerup", e => {
+  if (e.pointerId !== wPointer || !wPts) return;
+  const pts = wPts; wPts = null; wPointer = null;
+  // ちょんと触れただけのものは、まちがいに数えず無かったことにする
+  if (wLen(pts) < 3) { wPen.remove(); return; }
+  wCheck(pts);
+});
+// 電話がかかってきたなどで途中で切れた線は、まちがいに数えない
+$("wPad").addEventListener("pointercancel", e => {
+  if (e.pointerId !== wPointer) return;
+  wPts = null; wPointer = null; if (wPen) wPen.remove();
+});
+
+function wCheck(pts) {
+  const ng = wJudge(pts, wModels, wStroke);
+  if (ng) {
+    // まちがい：赤く見せて、その画だけ書き直す
+    soundNg(); wMsg(ng, "ng"); wMiss++;
+    if (!wTrace && wMiss >= 2) wHinted = true;
+    wPen.setAttribute("class", "bad");
+    wLocked = true;
+    autoTimer = setTimeout(() => { wDraw(); wLocked = false; }, 700);
+    return;
+  }
+  wStroke++; wMiss = 0; wDraw();
+  if (wStroke < wModels.length) return;
+  // 1字を書き終えた
+  wLocked = true; soundOk();
+  if (wTrace) {
+    wMsg("じょうず！", "ok");
+    autoTimer = setTimeout(() => wBegin(false), 1000);
+  } else {
+    const d = wList[wIdx];
+    record(d, !wHinted, wRec, saveWRec);
+    if (wHinted) wWrongs.push(d); else wCorrect++;
+    $("wHint").style.visibility = "hidden";
+    wMsg(wHinted ? "かけたね！" : "せいかい！", "ok");
+    autoTimer = setTimeout(wNext, 1200);
+  }
+}
+
+// 思い出せないとき：次の1画だけ見本を出す
+$("wHint").onclick = () => {
+  if (wLocked || wPts) return;
+  wHinted = true; wMiss = 2; wDraw();
+};
+
+function wNext() {
+  wIdx++;
+  if (wIdx < W_N) { wShowChar(); return; }
+  stopClock();
+  $("wBar").style.width = "100%";
+  $("wTime").textContent = `かかった じかん ${fmt(Date.now() - startTime)}`;
+  $("wScore").innerHTML = `${wCorrect}<small> / ${W_N}じ</small>`;
+  // ほめ言葉の基準は、こくごの結果と同じ
+  $("wPraise").textContent = wCorrect === W_N ? "ぜんぶ かけたね！ すごい！" : wCorrect >= W_N * 0.7 ? "よく できました！" : "もういちど やってみよう！";
+  const rv = $("wReview");
+  rv.innerHTML = "<h2>もういちど れんしゅうする かんじ</h2>" + wWrongs.map(d => `<div>${d.pre}${d.key}${d.post}（${d.yomi}）</div>`).join("");
+  rv.classList.toggle("hide", !wWrongs.length);
+  soundEnd();
+  show("wResult");
+}
+$("wStart").onclick = wStart;
+$("wAgain").onclick = wStart;
+$("wToHome").onclick = () => show("top");
+$("wQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; wLocked = true; stopClock(); show("top"); };
 
 })();
 
