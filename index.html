@@ -179,19 +179,27 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <h1>なにを する？</h1>
   <p class="lead">1ねんせいの れんしゅう</p>
   <button class="big add" onclick="show('home')">さんすう</button>
-  <!-- こくごは種類を選ばず、かんじ・じょし・かぞえかたをまぜた30問をすぐ始める -->
-  <button class="big okb" id="kStart">こくご</button>
-  <button class="big kkb" id="wStart">かんじを かく</button>
-  <button class="big mixb" onclick="show('kata')">カタカナ</button>
+  <button class="big okb" onclick="show('koku')">こくご</button>
   <button class="danger" id="kReset">こくごの きろくを けす</button>
   <p class="small-note">おとが でます。iPhoneの おとを オンに してね。</p>
   <!-- 書き順のデータの出どころ（使用条件で表示が必要）。書いている途中にさわらないよう、この画面に置く -->
   <p class="small-note" style="font-size:11px;margin-top:4px">かきじゅんデータ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel、<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>）</p>
 </section>
 
+<!-- こくご：何を練習するかを選ぶ画面 -->
+<section id="koku" class="screen">
+  <button class="back" onclick="show('top')">← もどる</button>
+  <h1>こくご</h1>
+  <p class="lead">なにを れんしゅう する？</p>
+  <!-- かんじの読み・じょし・かぞえかたを まぜた30問。中の種類は選ばせず、すぐ始める -->
+  <button class="big okb" id="kStart">ことばの もんだい</button>
+  <button class="big kkb" id="wStart">かんじを かく</button>
+  <button class="big mixb" onclick="show('kata')">カタカナ</button>
+</section>
+
 <!-- カタカナ：えらぶ か かく かを選ぶ画面 -->
 <section id="kata" class="screen">
-  <button class="back" onclick="show('top')">← もどる</button>
+  <button class="back" onclick="show('koku')">← もどる</button>
   <h1>カタカナ</h1>
   <p class="lead">にて いる じに きをつけよう！</p>
   <button class="big okb" id="tPick">えらぶ</button>
@@ -456,7 +464,7 @@ function remakeChoices(ans, prev){
 /* 効果音は こくご でも共通で使う */
 
 // iPhoneでは、ボタンを押したときに一度音を鳴らす準備をしないと音が出ない。
-// そのため「たしざん」「ひきざん」（こくごでは「こくご」）のボタンを押したときに準備する。
+// そのため「たしざん」「ひきざん」（こくごでは「ことばの もんだい」など）のボタンを押したときに準備する。
 let actx = null;
 function unlockAudio(){
   try{
@@ -932,7 +940,7 @@ const T_ITEMS = KATA.map(d => ({ cat: "t", key: "t:" + d[1], pre: "", mid: d[0],
 
 // 3つから選ぶ練習の種類：問題、1回の数、終わったあとに戻る画面。
 // こくごは30問（さんすうと同じ）。カタカナは46字しかなく、続けて同じ字ばかりにならないよう20問にする
-const SETS = { koku: { items: ITEMS, n: 30, home: "top" }, kata: { items: T_ITEMS, n: 20, home: "kata" } };
+const SETS = { koku: { items: ITEMS, n: 30, home: "koku" }, kata: { items: T_ITEMS, n: 20, home: "kata" } };
 let set = SETS.koku;
 let N = set.n;             // 今回の問題数
 // 種類は選ばせず、いつも かんじ・じょし・かぞえかた をまぜて出す。
@@ -1011,7 +1019,7 @@ function pick(items = ITEMS, table = rec, n = N) {
 }
 
 // ---- はじめる ----
-// いちばん はじめの画面の「こくご」を押したら、すぐ始める
+// こくごの画面の「ことばの もんだい」を押したら、すぐ始める
 $("kStart").onclick = () => { set = SETS.koku; start(); };
 $("tPick").onclick = () => { set = SETS.kata; start(); };
 function start() {
@@ -1129,7 +1137,7 @@ const W_ITEMS = DATA.map(d => ({ key: d[0], cat: "w", pre: d[1], post: d[2], yom
 const WT_ITEMS = KATA.map(d => ({ key: d[1], cat: "wt", pre: "", post: "", yomi: d[0], full: `${d[0]} → ${d[1]}` }));
 // 書く練習の種類。strokes を関数にしているのは、データのファイルが読めなかったときに、ここで止まらないようにするため
 const W_SETS = {
-  kanji: { items: W_ITEMS, strokes: () => typeof KANJI_STROKES === "undefined" ? null : KANJI_STROKES, name: "かんじ", home: "top" },
+  kanji: { items: W_ITEMS, strokes: () => typeof KANJI_STROKES === "undefined" ? null : KANJI_STROKES, name: "かんじ", home: "koku" },
   kata: { items: WT_ITEMS, strokes: () => typeof KATAKANA_STROKES === "undefined" ? null : KATAKANA_STROKES, name: "カタカナ", home: "kata" },
 };
 let wSet = W_SETS.kanji;
