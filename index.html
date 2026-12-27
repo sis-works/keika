@@ -186,6 +186,11 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   font-size:min(20px,4.9vw);line-height:1.15;white-space:nowrap;padding-bottom:3px;border:2px solid rgba(255,255,255,.75)}
 /* 帯が低いとき（短い音や、小さいiPhone）は、名前と指の番号を横に並べる */
 .hroll b.s span{flex-direction:row;justify-content:center;align-items:center;gap:1px;padding:0;font-size:min(16px,3.9vw)}
+/* 「ファ」は2文字なので字をつめる。低い帯では、横に並ぶ指の番号まで収まるよう、さらに小さくする */
+.hlane .hroll b.f span{font-size:min(14px,3.5vw);letter-spacing:-.06em}
+.hlane .hroll b.f small{font-size:1.1em}
+.hlane .hroll b.s.f span{font-size:min(12px,2.9vw);letter-spacing:-.12em;gap:2px}
+.hlane .hroll b.s.f small{font-size:.85em}
 .hroll u{position:absolute;left:0;width:100%;height:1px;background:rgba(255,255,255,.16)}
 .hroll u.bar{height:3px;background:rgba(255,255,255,.42)}
 .hbig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 4px 12px #000;pointer-events:none}
@@ -1401,16 +1406,18 @@ $("wQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; wLocked 
 (() => {
 const $ = id => document.getElementById(id);
 // 白い鍵盤：名前、音の高さ、色。色は帯と鍵盤をそろえ、目で追いやすくする。
-// 「'」は上のド・レ・ミ。曲を書くときに下の音と区別するための印で、画面には出さない
+// 「'」は上のド・レ・ミ、「,」は下のシ。曲を書くときに同じ名前の音と区別するための印で、画面には出さない
 const HKEYS = [
+  ["シ,", 246.94, "#f5a8cf"],
   ["ド", 261.63, "#ff8a80"], ["レ", 293.66, "#ffd54f"], ["ミ", 329.63, "#8bd68f"], ["ファ", 349.23, "#ffab5e"],
   ["ソ", 392.00, "#7cc7f5"], ["ラ", 440.00, "#c5a3ee"], ["シ", 493.88, "#f5a8cf"], ["ド'", 523.25, "#ff8a80"],
   ["レ'", 587.33, "#ffd54f"], ["ミ'", 659.26, "#8bd68f"],
 ];
-const hKeyName = k => HKEYS[k][0].replace("'", "");
+const hKeyName = k => HKEYS[k][0].replace(/[',]/, "");
 /*
   曲。学校で使っている本にのっている順、同じ音・拍・指の番号にしてある（page は本のページ）。
-  bar は1小節の拍の数、notes は「音:拍の数」を順に並べたもの。keys は画面に出す白い鍵盤の数（書かなければ8）
+  bar は1小節の拍の数、notes は「音:拍の数」を順に並べたもの。keys は画面に出す白い鍵盤の数（書かなければ8）、
+  low が true なら、ドの1つ下のシから鍵盤を出す（書かなければドから）
   ・fing は指の番号（親指1〜小指5）。曲の中で違う指を使うところは「音:拍の数:指」と書く
   ・「・」は休み、「|」は小節の区切り（読みやすくするためだけのもの）
 */
@@ -1452,6 +1459,23 @@ const HSONGS = [
     "ソ:1 ラ:1 | シ:1 ソ:1 | ソ:1 ラ:1 | シ:1 ソ:1 | シ:1 ド':1 | レ':2 | シ:1 ド':1 | レ':2 | " +
     "レ':.5:4 ミ':.5:5 レ':.5:4 ド':.5:3 | シ:1:2 ソ:1:1 | レ':.5:4 ミ':.5:5 レ':.5:4 ド':.5:3 | シ:1:2 ソ:1:1 | " +
     "ソ:1:4 レ:1:1 | ソ:2:4 | ソ:1:4 レ:1:1 | ソ:2:4" },
+  // せいじゃの こうしん も2人用。
+  // ・本は2分の2拍子（1小節を2つに数える）だが、音の長さが分かりやすいよう、1小節を4つに数える
+  // ・はじめの小節は3拍しかないので、頭に休みを1つ足して4拍にそろえた。終わりも休みで埋めた
+  // ・線（タイ）でつながった音は、のばして1つの音にした
+  { name: "せいじゃの こうしん 1", page: 22, bar: 4, fing: F5, notes:
+    "・:1 ド:1 ミ:1 ファ:1 | ソ:2 ・:2 | ・:1 ド:1 ミ:1 ファ:1 | ソ:2 ・:2 | ・:1 ド:1 ミ:1 ファ:1 | ソ:2 ミ:2 | ド:2 ミ:2 | レ:4 | " +
+    "・:4 | ド:4 | ド:2 ミ:2 | ミ:1 レ:3 | ・:4 | ソ:4 | ソ:2 ファ:2 | ミ:5 ・:3" },
+  { name: "せいじゃの こうしん 2", page: 22, bar: 4, low: true, fing: F5, notes:
+    "・:4 | ド:3:2 ド:1:2 | ド:2:2 ・:2 | ド:3:2 ド:1:2 | ド:2:2 ・:2 | ド:4:2 | ド:4:2 | シ,:4:1 | " +
+    "・:1 ミ:1 ミ:1 レ:1 | ド:3 ド:1 | ミ:2 ソ:2 | ソ:1 ファ:3 | ・:2 ミ:1 ファ:1 | ソ:2 ミ:2 | ド:2 レ:2 | ド:5 ・:3" },
+  { name: "ゆきの おどり", page: 24, bar: 2, keys: 9, fing: { "レ": 1, "ミ": 2, "ファ": 3, "ソ": 1, "ラ": 2, "レ'": 5 }, notes:
+    "レ':1 ラ:1 | レ':1 ラ:1 | ラ:.5:3 ソ:.5:2 ファ:.5:1 ソ:.5:2 | ラ:1:3 ラ:1:3 | " +
+    "レ':1 ラ:1 | レ':1 ラ:1 | ラ:.5 ソ:.5 ファ:.5 ミ:.5 | レ:1 レ:1 | " +
+    "ファ:1 レ:1 | ファ:1 レ:1 | ファ:.5 ミ:.5 ファ:.5 ソ:.5:4 | ラ:1:5 ラ:1:5 | " +
+    "レ':1 ラ:1 | レ':1 ラ:1 | ラ:.5 ソ:.5 ファ:.5 ミ:.5 | レ:1 レ:1 | " +
+    "ファ:1 レ:1 | ファ:1 レ:1 | ファ:.5 ミ:.5 ファ:.5 ソ:.5:4 | ラ:2:5 | " +
+    "レ':1 ラ:1 | レ':1 ラ:1 | ラ:.5 ソ:.5 ファ:.5 ミ:.5 | レ:2" },
 ];
 // 「音:拍の数」の並びを、始まる拍（at）つきの一覧にする
 function hParse(s) {
@@ -1505,14 +1529,16 @@ HSONGS.forEach(s => {
   b.onclick = () => hOpen(s);
   $("hSongs").appendChild(b);
 });
-let keyEls = [];
+let keyEls = [], from = 1;   // from は、画面のいちばん左の鍵盤（HKEYS の何番目か）
 // 鍵盤と帯の幅を、その曲で使う鍵盤の数に合わせる
-function hBuildKeys(n) {
+function hBuildKeys(s) {
+  const n = s.keys || 8;
+  from = s.low ? 0 : 1;
   const kw = 100 / n;
   $("hPlay").style.setProperty("--kw", kw + "%");
   $("hPlay").classList.toggle("n10", n > 8);
-  $("hKeys").innerHTML = HKEYS.slice(0, n).map((k, i) => `<div class="w"><em></em>${hKeyName(i)}</div>`).join("") +
-    [1, 2, 4, 5, 6, 8, 9].filter(i => i < n).map(i => `<div class="bk" style="left:${i * kw}%;width:${kw * 0.6}%"></div>`).join("");   // 黒い鍵盤（ミとファ、シとドの間にはない）
+  $("hKeys").innerHTML = HKEYS.slice(from, from + n).map((k, i) => `<div class="w"><em></em>${hKeyName(from + i)}</div>`).join("") +
+    Array.from({ length: n - 1 }, (_, i) => i + 1).filter(i => !["ミ", "シ"].includes(hKeyName(from + i - 1))).map(i => `<div class="bk" style="left:${i * kw}%;width:${kw * 0.6}%"></div>`).join("");   // 黒い鍵盤（ミとファ、シとドの間にはない）
   keyEls = [...document.querySelectorAll("#hKeys .w")];
 }
 TEMPOS.forEach(([name, v]) => {
@@ -1533,7 +1559,7 @@ function hOpen(s) {
   song = s; ({ notes, total } = hParse(s));
   $("hName").textContent = s.name;
   lead = s.bar === 3 ? 3 : 4;
-  hBuildKeys(s.keys || 8);
+  hBuildKeys(s);
   $("hBeat").innerHTML = "<i></i>".repeat(s.bar);
   show("hPlay");
   // 帯は一度だけ並べ、あとは全体を下へずらして動かす（たくさんの帯を毎回描き直すより、なめらかに動く）
@@ -1541,7 +1567,7 @@ function hOpen(s) {
   let h = "";
   for (let i = 0; i <= total; i++) h += `<u class="${i % s.bar ? "" : "bar"}" style="bottom:${i * px}px"></u>`;
   notes.forEach(n => {
-    h += `<b class="${hHold(n) * px < 44 ? "s" : ""}" style="left:calc(var(--kw) * ${n.k});bottom:${n.at * px}px;height:${hHold(n) * px}px"><span style="background:${HKEYS[n.k][2]}">${hKeyName(n.k)}<small>${n.f}</small></span></b>`;
+    h += `<b class="${hHold(n) * px < 44 ? "s" : ""}${hKeyName(n.k).length > 1 ? " f" : ""}" style="left:calc(var(--kw) * ${n.k - from});bottom:${n.at * px}px;height:${hHold(n) * px}px"><span style="background:${HKEYS[n.k][2]}">${hKeyName(n.k)}<small>${n.f}</small></span></b>`;
   });
   $("hRoll").innerHTML = h;
   hRestart();
@@ -1584,9 +1610,9 @@ function hDraw() {
   $("hRoll").style.transform = `translateY(${pos * px}px)`;
   const cur = notes.find(n => pos >= n.at && pos < n.at + hHold(n));
   keyEls.forEach((el, i) => {
-    const on = !!cur && cur.k === i;
+    const on = !!cur && cur.k === from + i;
     el.classList.toggle("on", on);
-    el.style.background = on ? HKEYS[i][2] : "";
+    el.style.background = on ? HKEYS[from + i][2] : "";
     if (on) el.firstChild.textContent = cur.f;
   });
   const beat = Math.floor(pos), inBar = ((beat % song.bar) + song.bar) % song.bar;
