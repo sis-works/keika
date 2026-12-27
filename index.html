@@ -194,7 +194,10 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .hroll u{position:absolute;left:0;width:100%;height:1px;background:rgba(255,255,255,.16)}
 .hroll u.bar{height:3px;background:rgba(255,255,255,.42)}
 .hbig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 4px 12px #000;pointer-events:none}
-.hbig.word{font-size:min(44px,11vw)}
+.hbig.word{font-size:min(44px,11vw);bottom:45%}
+/* 曲が終わったときだけ出す「つぎの きょく」。次の曲の名前も小さく見せる */
+.hnext{position:absolute;left:8%;right:8%;bottom:9%;background:var(--add);border-radius:20px;padding:10px 4px;font-size:min(26px,6.6vw);line-height:1.35;box-shadow:0 5px 0 var(--add-d)}
+.hnext small{display:block;font-size:.62em}
 /* 帯が鍵盤に着く線。ここに着いたら押す */
 .hline{width:100%;height:6px;background:var(--ng)}
 .hkeys{position:relative;display:flex;width:100%;height:120px}
@@ -367,7 +370,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
     <span id="hName"></span>
   </div>
   <div class="hbeat" id="hBeat"></div>
-  <div class="hlane" id="hLane"><div class="hroll" id="hRoll"></div><div class="hbig" id="hBig"></div></div>
+  <div class="hlane" id="hLane"><div class="hroll" id="hRoll"></div><div class="hbig" id="hBig"></div><button class="hnext hide" id="hNext"></button></div>
   <div class="hline"></div>
   <div class="hkeys" id="hKeys"></div>
   <div class="hctl" id="hTempo"></div>
@@ -1558,6 +1561,7 @@ function hOpen(s) {
   unlockAudio();
   song = s; ({ notes, total } = hParse(s));
   $("hName").textContent = s.name;
+  if (hNextSong()) $("hNext").innerHTML = `つぎの きょく ▶<small>${hNextSong().name}</small>`;
   lead = s.bar === 3 ? 3 : 4;
   hBuildKeys(s);
   $("hBeat").innerHTML = "<i></i>".repeat(s.bar);
@@ -1619,7 +1623,10 @@ function hDraw() {
   [...$("hBeat").children].forEach((el, i) => el.classList.toggle("on", pos < total && i === inBar && pos - beat < 0.5));
   $("hBig").textContent = pos < 0 ? beat + lead + 1 : pos >= total ? "おしまい！" : "";
   $("hBig").classList.toggle("word", pos >= total);
+  $("hNext").classList.toggle("hide", pos < total || !hNextSong());   // 最後の曲では出さない
 }
+const hNextSong = () => HSONGS[HSONGS.indexOf(song) + 1];
+$("hNext").onclick = () => { hStop(); hOpen(hNextSong()); };   // 速さや音の設定は、そのまま引きつぐ
 $("hGo").onclick = () => { unlockAudio(); if (playing) hStop(); else if (pos >= total) hRestart(); else hRun(); };
 $("hGuide").onclick = () => { guide = !guide; hButtons(); };
 $("hClick").onclick = () => { click = !click; hButtons(); };
