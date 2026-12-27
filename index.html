@@ -214,7 +214,12 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .hsong small{font-size:.55em;opacity:.85;margin-left:.6em}
 .hctl{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .hctl button{font-size:min(16px,4vw);padding:11px 0;border-radius:13px;background:#fff;color:var(--sub);border:3px solid #e8dccf;white-space:nowrap}
+/* 下の段は4つ並べる。言葉の長さに合わせて幅を分け、「とめる」が「もう いっかい」に変わっても動かないようにする */
+.hctl.four{grid-template-columns:3.4fr 4.2fr 5fr 6fr}
+.hctl.four button{font-size:min(14px,3.6vw);padding:12px 0}
 .hctl button.on{background:var(--sub-c);border-color:var(--sub-c);color:#fff}
+/* 白と青は入り切りの設定。押すと動くボタンは別の色にして区別する */
+.hctl #hTop{background:var(--add);border-color:var(--add);color:#fff}
 .hctl #hGo{background:var(--ok);border-color:var(--ok);color:#fff}
 .hide{display:none !important}
 </style>
@@ -374,9 +379,10 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
   <div class="hline"></div>
   <div class="hkeys" id="hKeys"></div>
   <div class="hctl" id="hTempo"></div>
-  <div class="hctl">
-    <button id="hGuide">みほんの おと</button>
+  <div class="hctl four">
+    <button id="hGuide">みほん</button>
     <button id="hClick">カチカチ</button>
+    <button id="hTop">はじめから</button>
     <button id="hGo">とめる</button>
   </div>
 </section>
@@ -1628,6 +1634,7 @@ function hDraw() {
 const hNextSong = () => HSONGS[HSONGS.indexOf(song) + 1];
 $("hNext").onclick = () => { hStop(); hOpen(hNextSong()); };   // 速さや音の設定は、そのまま引きつぐ
 $("hGo").onclick = () => { unlockAudio(); if (playing) hStop(); else if (pos >= total) hRestart(); else hRun(); };
+$("hTop").onclick = () => { unlockAudio(); hRestart(); };   // 途中でも止めているときでも、数えるところからやり直す
 $("hGuide").onclick = () => { guide = !guide; hButtons(); };
 $("hClick").onclick = () => { click = !click; hButtons(); };
 $("hQuit").onclick = () => { hStop(); show("hList"); };
