@@ -169,9 +169,9 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .wsent .kq{font-size:min(30px,7vw);line-height:1.6}
 .whint{background:none;color:var(--sub);font-size:17px;padding:10px 16px}
 .small-note a{color:inherit}
-/* けんばんハーモニカ：帯（音）が上から鍵盤へ落ちてくる。
-   iPhoneを立てかけて少し離れて見るので、帯と鍵盤をできるだけ大きくする。
-   380px は、帯の場所以外（上の表示・鍵盤・下のボタン）の高さの合計 */
+/* けんばんハーモニカ：楽譜が右から左へ流れてくる。
+   iPhoneを立てかけて少し離れて見るので、楽譜と鍵盤をできるだけ大きくする。
+   380px は、楽譜の場所以外（上の表示・鍵盤・下のボタン）の高さの合計 */
 .hsong{font-size:min(22px,5.2vw);padding:15px 0;margin:6px 0;white-space:nowrap}
 #hPlay{padding-bottom:10px}
 .hbeat{display:flex;gap:14px;height:34px;align-items:center;margin:4px 0 8px}
@@ -179,28 +179,41 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .hbeat i.on{background:var(--ok);transform:scale(1.5)}
 .hbeat i.on:first-child{background:var(--ng)}
 .hlane{position:relative;width:100%;height:max(180px,calc(100vh - 380px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-  background:#4a3f3a;border-radius:16px 16px 0 0;overflow:hidden}
-.hroll{position:absolute;left:0;bottom:0;width:100%;height:0;will-change:transform}
-.hroll b{position:absolute;width:var(--kw);padding:0 2px;color:#2b211d}
-.hroll b span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:100%;height:100%;border-radius:9px;
-  font-size:min(20px,4.9vw);line-height:1.15;white-space:nowrap;padding-bottom:3px;border:2px solid rgba(255,255,255,.75)}
-/* 帯が低いとき（短い音や、小さいiPhone）は、名前と指の番号を横に並べる */
-.hroll b.s span{flex-direction:row;justify-content:center;align-items:center;gap:1px;padding:0;font-size:min(16px,3.9vw)}
-/* 「ファ」は2文字なので字をつめる。低い帯では、横に並ぶ指の番号まで収まるよう、さらに小さくする */
-.hlane .hroll b.f span{font-size:min(14px,3.5vw);letter-spacing:-.06em}
-.hlane .hroll b.f small{font-size:1.1em}
-.hlane .hroll b.s.f span{font-size:min(12px,2.9vw);letter-spacing:-.12em;gap:2px}
-.hlane .hroll b.s.f small{font-size:.85em}
-.hroll u{position:absolute;left:0;width:100%;height:1px;background:rgba(255,255,255,.16)}
-.hroll u.bar{height:3px;background:rgba(255,255,255,.42)}
-.hbig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 4px 12px #000;pointer-events:none}
-.hbig.word{font-size:min(44px,11vw);bottom:45%}
+  background:#fff;border-radius:16px;overflow:hidden}
+/* --g は五線の間の半分の高さ（音が1つ上がるごとに動く分）、--hw と --hh は音符の玉の幅と高さ。画面の大きさから hOpen で決める */
+.hstaff i{position:absolute;left:0;width:100%;height:2px;margin-top:-1px;background:#b9aca0}
+.hroll{position:absolute;left:0;top:0;height:100%;width:0;will-change:transform;z-index:1}
+.hroll u{position:absolute;width:2px;background:#8a7a70}
+/* 音符1つ。左上の角を「玉のまん中」に置き、中の部品はそこから並べる */
+.hroll b{position:absolute;width:0;height:0;color:var(--ink)}
+.hroll b *{position:absolute}
+.hroll b .tail{left:0;top:calc(var(--hh) * -.32);height:calc(var(--hh) * .64);border-radius:0 9px 9px 0;opacity:.55}
+.hroll b .stem{width:3px;height:calc(var(--g) * 5.4);background:var(--ink)}
+.hroll b .stem.up{left:calc(var(--hw) / 2 - 3px);bottom:0}
+.hroll b .stem.dn{left:calc(var(--hw) / -2);top:0}
+.hroll b .flag{left:3px;width:calc(var(--hw) * .3);height:calc(var(--g) * 2);border-right:3px solid var(--ink)}
+.hroll b .up .flag{top:0;border-top:3px solid var(--ink);border-radius:0 100% 0 0}
+.hroll b .dn .flag{bottom:0;border-bottom:3px solid var(--ink);border-radius:0 0 100% 0}
+.hroll b .ledger{left:calc(var(--hw) * -.75);width:calc(var(--hw) * 1.5);height:2px;margin-top:-1px;background:var(--ink)}
+.hroll b .head{left:calc(var(--hw) / -2);top:calc(var(--hh) / -2);width:var(--hw);height:var(--hh);border:2px solid var(--ink);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:calc(var(--hh) * .56);font-weight:900;line-height:1;white-space:nowrap}
+.hroll b.f .head{font-size:calc(var(--hh) * .45);letter-spacing:-.12em}   /* 「ファ」は2文字なので字をつめる */
+.hroll b .dot{left:calc(var(--hw) / 2 + 3px);top:-9px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.hroll b.now .head{transform:scale(1.18);box-shadow:0 0 0 3px var(--ng)}
+.hroll s{position:absolute;text-decoration:none;color:#5a4c44}
+.hroll s.r1 svg{position:absolute;height:calc(var(--g) * 5);width:calc(var(--g) * 2);left:calc(var(--g) * -1);top:calc(var(--g) * -2.5)}
+.hroll s.r2,.hroll s.r4{width:20px;height:calc(var(--g) * .9);margin-left:-10px;background:#5a4c44}
+.hroll s.r2{margin-top:calc(var(--g) * -.9)}
+/* 指の番号は、本と同じように五線の上に1列に並べる */
+.hroll em{position:absolute;width:30px;margin-left:-15px;text-align:center;font-style:normal;font-weight:900;color:#2f78b7;font-size:min(22px,calc(var(--g) * 1.7));line-height:1;transform:translateY(-50%)}
+.hbig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:900;color:rgba(229,72,77,.38);pointer-events:none}
+.hbig.word{color:var(--ink);font-size:min(44px,11vw);bottom:45%}
 /* 曲が終わったときだけ出す「つぎの きょく」。次の曲の名前も小さく見せる */
-.hnext{position:absolute;left:8%;right:8%;bottom:9%;background:var(--add);border-radius:20px;padding:10px 4px;font-size:min(26px,6.6vw);line-height:1.35;box-shadow:0 5px 0 var(--add-d)}
+.hnext{position:absolute;z-index:2;left:8%;right:8%;bottom:9%;background:var(--add);border-radius:20px;padding:10px 4px;font-size:min(26px,6.6vw);line-height:1.35;box-shadow:0 5px 0 var(--add-d)}
 .hnext small{display:block;font-size:.62em}
-/* 帯が鍵盤に着く線。ここに着いたら押す */
-.hline{width:100%;height:6px;background:var(--ng)}
-.hkeys{position:relative;display:flex;width:100%;height:120px}
+/* 「いま」の線。音符の玉がここに来たら押す */
+.hline{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--ng)}
+.hkeys{margin-top:6px;position:relative;display:flex;width:100%;height:120px}
 .hkeys .w{flex:1;background:#fff;border:1px solid #b9aca0;border-radius:0 0 9px 9px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
   font-size:min(20px,4.9vw);font-weight:900;padding-bottom:6px;white-space:nowrap}
 .hkeys .w em{font-style:normal;visibility:hidden;width:30px;height:30px;line-height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:21px;text-align:center;margin-bottom:3px}
@@ -208,9 +221,8 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
 .hkeys .w.on em{visibility:visible}
 .hkeys .bk{position:absolute;top:0;width:7.6%;height:52px;background:#2b211d;border-radius:0 0 6px 6px;transform:translateX(-50%)}
 /* 鍵盤が10個の曲：1つの幅がせまいので、文字と指の番号を小さくする */
-.n10 .w,.n10 b span{font-size:min(16px,3.9vw)}
+.n10 .w{font-size:min(16px,3.9vw)}
 .n10 .w em{width:24px;height:24px;line-height:24px;font-size:17px}
-.n10 .hroll b{padding:0 1px}
 .hsong small{font-size:.55em;opacity:.85;margin-left:.6em}
 .hctl{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .hctl button{font-size:min(16px,4vw);padding:11px 0;border-radius:13px;background:#fff;color:var(--sub);border:3px solid #e8dccf;white-space:nowrap}
@@ -375,8 +387,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:#fff;font-weight:900
     <span id="hName"></span>
   </div>
   <div class="hbeat" id="hBeat"></div>
-  <div class="hlane" id="hLane"><div class="hroll" id="hRoll"></div><div class="hbig" id="hBig"></div><button class="hnext hide" id="hNext"></button></div>
-  <div class="hline"></div>
+  <div class="hlane" id="hLane"><div class="hstaff" id="hStaff"></div><div class="hbig" id="hBig"></div><div class="hline" id="hNow"></div><div class="hroll" id="hRoll"></div><button class="hnext hide" id="hNext"></button></div>
   <div class="hkeys" id="hKeys"></div>
   <div class="hctl" id="hTempo"></div>
   <div class="hctl four">
@@ -1406,15 +1417,16 @@ $("wQuit").onclick = () => { clearTimeout(autoTimer); autoTimer = null; wLocked 
    けんばんハーモニカ（本物を吹くときの見本）
    ・本物の楽器を使う前提なので、画面の鍵盤は押すものではなく「どこを押すか」を示す図。
      音の聞き取りや点数はなし
-   ・帯が上から落ちてきて、赤い線に着いたときに押し、帯が通りすぎるまで吹く。
-     帯の横の位置＝押す鍵盤、線に着く時＝押すタイミング、帯の長さ＝のばす長さ
-   ・横線は1拍ごと（太い線は小節の区切り）。上の丸も1拍ごとに光る
+   ・楽譜が右から左へ流れ、音符の玉が赤い線に来たときに押し、色の帯が通りすぎるまで吹く。
+     玉が線に来る時＝押すタイミング、帯の長さ＝のばす長さ。押す鍵盤は、下の図が同じ色で光って教える
+   ・五線の高さと音符の形は本と同じ。玉の中に音の名前、五線の上に指の番号を出す
+   ・縦線は小節の区切り。上の丸は1拍ごとに光る
    ・歌詞には権利が残るものがあるかもしれないので、のせない
    ほかの部分と名前がぶつからないよう、全体を関数で包む。
    ========================================================= */
 (() => {
 const $ = id => document.getElementById(id);
-// 白い鍵盤：名前、音の高さ、色。色は帯と鍵盤をそろえ、目で追いやすくする。
+// 白い鍵盤：名前、音の高さ、色。色は音符と鍵盤をそろえ、目で追いやすくする。
 // 「'」は上のド・レ・ミ、「,」は下のシ。曲を書くときに同じ名前の音と区別するための印で、画面には出さない
 const HKEYS = [
   ["シ,", 246.94, "#f5a8cf"],
@@ -1428,7 +1440,7 @@ const hKeyName = k => HKEYS[k][0].replace(/[',]/, "");
   bar は1小節の拍の数、notes は「音:拍の数」を順に並べたもの。keys は画面に出す白い鍵盤の数（書かなければ8）、
   low が true なら、ドの1つ下のシから鍵盤を出す（書かなければドから）
   ・fing は指の番号（親指1〜小指5）。曲の中で違う指を使うところは「音:拍の数:指」と書く
-  ・「・」は休み、「|」は小節の区切り（読みやすくするためだけのもの）
+  ・「・」は休み、「|」は小節の区切り。拍の足りない小節があってもよい（bar より長いときは、bar ごとにさらに区切る）
 */
 const F5 = { "ド": 1, "レ": 2, "ミ": 3, "ファ": 4, "ソ": 5 };
 const HSONGS = [
@@ -1439,8 +1451,9 @@ const HSONGS = [
   { name: "ちゅうりっぷ", page: 8, bar: 4, fing: F5, notes:
     "ド:1 レ:1 ミ:1 ・:1 | ド:1 レ:1 ミ:1 ・:1" },
   // 本には拍の数がなく「すきな はやさで」とある。丸を1拍、のばす音を長くして、4拍ずつに収めた
+  // 本に拍の数がない曲。まん中の休みは1拍で、2つめの小節だけ3拍になる
   { name: "ちゃるめら", page: 9, bar: 4, fing: F5, notes:
-    "ド:1 レ:1 ミ:2 | レ:1 ド:1 ・:2 | ド:1 レ:1 ミ:1 レ:1 | ド:1 レ:3" },
+    "ド:1 レ:1 ミ:2 | レ:1 ド:1 ・:1 | ド:1 レ:1 ミ:1 レ:1 | ド:1 レ:3" },
   { name: "どれみふぁその れんしゅう", page: 11, bar: 2, fing: F5, notes:
     "ド:1 ・:1 | レ:1 ・:1 | ミ:1 ファ:1 | ソ:1 ・:1" },
   { name: "かっこう", page: 12, bar: 3, fing: F5, notes:
@@ -1488,25 +1501,35 @@ const HSONGS = [
 ];
 // 「音:拍の数」の並びを、始まる拍（at）つきの一覧にする
 function hParse(s) {
-  let at = 0; const notes = [];
-  s.notes.split(" ").filter(x => x !== "|").forEach(x => {
+  let at = 0; const notes = [], rests = [], bars = [0];   // bars は小節の始まる拍
+  s.notes.split(" ").forEach(x => {
+    if (x === "|") { bars.push(at); return; }
     const [n, len, f] = x.split(":"), k = HKEYS.findIndex(q => q[0] === n);
     if (k >= 0) notes.push({ k, at, len: +len, f: +f || s.fing[n] });
+    else for (let r = +len, t = at; r > 0;) {   // 3拍の休みは、休みの記号に合わせて 1拍＋2拍 のように分ける
+      const q = r === 4 ? 4 : r === 2 ? 2 : 1;
+      rests.push({ at: t, len: q }); t += q; r -= q;
+    }
     at += +len;
   });
-  return { notes, total: at };
+  for (let i = 0; i < bars.length; i++) if ((bars[i + 1] || at) - bars[i] > s.bar) bars.splice(i + 1, 0, bars[i] + s.bar);
+  return { notes, rests, bars, total: at };
 }
 
 const TEMPOS = [["ゆっくり", 60], ["ふつう", 80], ["はやい", 100]];   // 1分間の拍の数
-const VIEW = 5;           // 帯の場所に見えている拍の数。先の音が見えすぎず、準備もできる長さ
+const VIEW = 5.5;         // 楽譜の場所に見えている拍の数（短い音がある曲は、玉が重ならないよう間を広げるので、これより少ない）
+const NOW = 0.2;          // 「いま」の赤い線の位置（左からの割合）。左に寄せて、これから吹く音を長く見せる
 let lead = 4;             // 曲の前に数える拍の数（3拍の曲は3、ほかは4。小節の頭と合うようにする）
 const LOOK = 0.12;        // 音を何秒先まで予約するか（画面の動きが少し遅れても、音の間隔が乱れないように）
-let song = null, notes = [], total = 0;
+let song = null, notes = [], rests = [], bars = [0], total = 0;
 let bpm = TEMPOS[0][1], guide = true, click = true;
 let pos = 0;              // 今の拍。0 が曲の始まりで、数えている間は 0 より小さい
 let last = 0;             // 前に pos を進めた時刻
 let raf = 0, playing = false, nextNote = 0, nextBeat = 0, px = 60, wake = null;
 let voices = [];          // 鳴っている音（とめたときに、すぐ消すため）
+
+// その拍が、小節の何番目か（0から）。数えている間は、曲の頭が0になるようさかのぼる
+const hInBar = beat => beat < 0 ? (beat + lead) % song.bar : beat - bars.filter(b => b <= beat).pop();
 
 /* ---------- 音 ---------- */
 // けんばんハーモニカに似せた音：角のある波の高い成分をけずり、息で吹くように少しなめらかに始める
@@ -1539,7 +1562,7 @@ HSONGS.forEach(s => {
   $("hSongs").appendChild(b);
 });
 let keyEls = [], from = 1;   // from は、画面のいちばん左の鍵盤（HKEYS の何番目か）
-// 鍵盤と帯の幅を、その曲で使う鍵盤の数に合わせる
+// 鍵盤の幅を、その曲で使う鍵盤の数に合わせる
 function hBuildKeys(s) {
   const n = s.keys || 8;
   from = s.low ? 0 : 1;
@@ -1565,22 +1588,52 @@ function hButtons() {
 
 function hOpen(s) {
   unlockAudio();
-  song = s; ({ notes, total } = hParse(s));
+  song = s; ({ notes, rests, bars, total } = hParse(s));
   $("hName").textContent = s.name;
   if (hNextSong()) $("hNext").innerHTML = `つぎの きょく ▶<small>${hNextSong().name}</small>`;
   lead = s.bar === 3 ? 3 : 4;
   hBuildKeys(s);
   $("hBeat").innerHTML = "<i></i>".repeat(s.bar);
   show("hPlay");
-  // 帯は一度だけ並べ、あとは全体を下へずらして動かす（たくさんの帯を毎回描き直すより、なめらかに動く）
-  px = $("hLane").clientHeight / VIEW;
+  hScore(s);
+  hRestart();
+}
+
+// 楽譜を作る。一度だけ並べ、あとは全体を左へずらして動かす（毎回描き直すより、なめらかに動く）
+let noteEls = [];
+function hScore(s) {
+  const W = $("hLane").clientWidth, H = $("hLane").clientHeight;
+  // 五線の中の高さ。いちばん下の線（ミ）を0とし、音が1つ上がるごとに1つ上がる。いちばん上の線は8
+  const step = k => k - 3;
+  const low = Math.min(...notes.map(n => step(n.k)));
+  const g = H / (12 - low + 1.6);                       // 上に指の番号、下にいちばん低い音が入る高さで割る
+  const y = p => H - (p - low + 1.5) * g;
+  const min = Math.min(...notes.map(n => n.len));
+  // 短い音がある曲は、先が見えるよう、玉を少し小さくして間をつめる
+  const hh = Math.min(g * 2.1, min < 1 ? 33 : 38), hw = hh * (min < 1 ? 1.08 : 1.2);
+  px = Math.max(W / VIEW, (hw + 4) / min);
+  [["--g", g], ["--hh", hh], ["--hw", hw]].forEach(([n, v]) => $("hLane").style.setProperty(n, v + "px"));
+  $("hNow").style.left = NOW * 100 + "%";
+  $("hStaff").innerHTML = [0, 2, 4, 6, 8].map(p => `<i style="top:${y(p)}px"></i>`).join("");
   let h = "";
-  for (let i = 0; i <= total; i++) h += `<u class="${i % s.bar ? "" : "bar"}" style="bottom:${i * px}px"></u>`;
+  // 小節の線は、次の音符の玉にかからないよう、少し左に引く
+  for (const i of [...bars.slice(1), total]) h += `<u style="left:${i * px - hw / 2 - 3}px;top:${y(8)}px;height:${8 * g}px"></u>`;
+  rests.forEach(r => {
+    h += `<s class="r${r.len}" style="left:${r.at * px}px;top:${y(r.len === 4 ? 6 : 4)}px">` +
+      (r.len === 1 ? `<svg viewBox="0 0 20 50"><path d="M7 3 L14 14 Q7 21 15 31 Q5 29 11 44 Q-1 33 9 29 L4 20 Q11 14 7 3Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>` : "") + "</s>";
+  });
   notes.forEach(n => {
-    h += `<b class="${hHold(n) * px < 44 ? "s" : ""}${hKeyName(n.k).length > 1 ? " f" : ""}" style="left:calc(var(--kw) * ${n.k - from});bottom:${n.at * px}px;height:${hHold(n) * px}px"><span style="background:${HKEYS[n.k][2]}">${hKeyName(n.k)}<small>${n.f}</small></span></b>`;
+    const p = step(n.k), c = HKEYS[n.k][2], name = hKeyName(n.k), dir = p < 4 ? "up" : "dn";
+    h += `<b class="${name.length > 1 ? "f" : ""}" style="left:${n.at * px}px;top:${y(p)}px">` +
+      `<span class="tail" style="width:${hHold(n) * px}px;background:${c}"></span>` +
+      (p <= -2 ? `<span class="ledger" style="top:${(p + 2) * g}px"></span>` : "") +              // 五線より下のドとシの短い線
+      (n.len < 4 ? `<span class="stem ${dir}">${n.len < 1 ? '<span class="flag"></span>' : ""}</span>` : "") +
+      `<span class="head" style="background:${n.len < 2 ? c : "#fff"}">${name}</span>` +            // 2拍より長い音は、本と同じ白い玉
+      (n.len === 3 ? '<span class="dot"></span>' : "") + "</b>" +
+      `<em style="left:${n.at * px}px;top:${y(10.6)}px">${n.f}</em>`;
   });
   $("hRoll").innerHTML = h;
-  hRestart();
+  noteEls = [...document.querySelectorAll("#hRoll b")];
 }
 
 /* ---------- 動かす ---------- */
@@ -1605,7 +1658,7 @@ function hFrame() {
   // 少し先までの音を予約する
   while (nextBeat < total && (nextBeat - pos) * sec < LOOK) {
     // 数えている間のカチは、消してあっても鳴らす（始まるタイミングが分からなくなるため）
-    if (click || nextBeat < 0) hTone(((nextBeat % song.bar) + song.bar) % song.bar ? 1000 : 1600, (nextBeat - pos) * sec, 0.04, true);
+    if (click || nextBeat < 0) hTone(hInBar(nextBeat) ? 1000 : 1600, (nextBeat - pos) * sec, 0.04, true);
     nextBeat++;
   }
   while (nextNote < notes.length && (notes[nextNote].at - pos) * sec < LOOK) {
@@ -1617,18 +1670,20 @@ function hFrame() {
   raf = requestAnimationFrame(hFrame);
 }
 function hDraw() {
-  $("hRoll").style.transform = `translateY(${pos * px}px)`;
+  $("hRoll").style.transform = `translateX(${$("hLane").clientWidth * NOW - pos * px}px)`;
   const cur = notes.find(n => pos >= n.at && pos < n.at + hHold(n));
+  noteEls.forEach((el, i) => el.classList.toggle("now", notes[i] === cur));
   keyEls.forEach((el, i) => {
     const on = !!cur && cur.k === from + i;
     el.classList.toggle("on", on);
     el.style.background = on ? HKEYS[from + i][2] : "";
     if (on) el.firstChild.textContent = cur.f;
   });
-  const beat = Math.floor(pos), inBar = ((beat % song.bar) + song.bar) % song.bar;
+  const beat = Math.floor(pos), inBar = hInBar(beat);
   [...$("hBeat").children].forEach((el, i) => el.classList.toggle("on", pos < total && i === inBar && pos - beat < 0.5));
   $("hBig").textContent = pos < 0 ? beat + lead + 1 : pos >= total ? "おしまい！" : "";
   $("hBig").classList.toggle("word", pos >= total);
+  $("hNow").classList.toggle("hide", pos >= total);
   $("hNext").classList.toggle("hide", pos < total || !hNextSong());   // 最後の曲では出さない
 }
 const hNextSong = () => HSONGS[HSONGS.indexOf(song) + 1];
